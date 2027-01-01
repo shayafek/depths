@@ -1,6 +1,6 @@
 # Changelog
 
-## Next (not released)
+## 1.2.0
 - Far fewer monsters on every difficulty, above all by day. Days are safe until the tutorial is done, and monsters left from the night go away in the morning.
 - Green slimes leave you alone unless you hit them. They come rarely by day and not at all at night.
 - The Jelly King brings fewer helpers. Slimes drop more gel.
