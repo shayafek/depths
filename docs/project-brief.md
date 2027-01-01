@@ -62,3 +62,11 @@ Automatic tests covered chopping, crafting, digging, the boss, saving and dying.
 - Axes have `axe` and `speed` and are used only for wood. Pickaxes still cut wood at their old pace.
 - `addGarden` plants flowers and colors groups of trees, `addWaterCaves` digs the caves and keeps their places in `pools`. Older worlds get both once (`garden` in the save), only where the player placed nothing.
 - The hearts are one row to the left of the hotbar. In a narrow window (`.slim`) they move above it.
+
+## People and quests
+- `FOLK` holds everything that never changes about a person: name, lines and quests. `folk` says where each one lives in this world and `jobs` how far the player is; both are saved. To add a quest, add it to `FOLK`; the top of that section explains the fields.
+- A quest asks for items (`bring`), monsters (`beat`), something that can be counted at any time (`count`), something that happens (`event`, sent with `jobEvent`) or a person (`find`).
+- `addFolk` puts everybody in the world. Worlds from before the people get them once, where nobody dug or built. A camp is drawn as pictures, not blocks. Its top row of ground can not be dug (`kept`), and no monsters appear near it.
+- `talk(k)` opens the talk window for any person. `ui` is `talk`, `book` or null, and while it is set the player stands still. J opens the quest book.
+- Quests from people start after the tutorial. Their prizes do not count as done in the main quests.
+- The pictures are in `tools/folk_art.py`, which `tools/make-art.py` runs.

@@ -537,6 +537,10 @@ S['u_arrow'] = art(['....kk', '..kkrk', 'kkrrrk', 'krrrrk', 'kkrrrk', '..kkrk', 
 S['u_boss'] = wood(54, 15, 17, False, ('#1f3f7a', '#2f62b4', '#3f7fd6', '#8fc4ff'), False)
 im = S['u_boss']; D = ImageDraw.Draw(im); D.rectangle((4, 4, 49, 10), fill=rgb('#1a0f12'))
 
+# ---------------------------------------------------------------- people and camps
+import os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import folk_art; folk_art.add(S, old, rgb, new, outline)
+
 # ---------------------------------------------------------------- pack
 pos, x, y, rowh = {}, 0, 0, 0
 for n, im in S.items():
