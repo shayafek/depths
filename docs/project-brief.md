@@ -62,3 +62,11 @@ Automatic tests covered chopping, crafting, digging, the boss, saving and dying.
 - Axes have `axe` and `speed` and are used only for wood. Pickaxes still cut wood at their old pace.
 - `addGarden` plants flowers and colors groups of trees, `addWaterCaves` digs the caves and keeps their places in `pools`. Older worlds get both once (`garden` in the save), only where the player placed nothing.
 - The hearts are one row to the left of the hotbar. In a narrow window (`.slim`) they move above it.
+
+## Houses
+- A house is a picture in the world (`houses`: kind, left column `c`, ground row `r`). `HOUSE` holds the kinds, `SETUP` what stands in a new room, `FURN` the furniture. Pictures come from `tools/house-art.py`, which writes `ATLAS3`.
+- E at the door puts the whole world away in `outer` and swaps in the room's own small world (`enterNow`, `leaveNow`). `room` is the house the player is in, or null. Code that is only about the outdoors must check `room` first.
+- Saving from inside goes through `asOutside`, so the saved world is always the outdoor one. `homeIn` is the house whose bed the player wakes up in.
+- Players do not build houses. They place furniture in their own house; the ground under houses and the other houses cannot be changed (`kept`, `mayPlace`).
+- Older worlds get the houses once, when they are opened, only on ground where nobody dug or built (`plot`).
+- Rosa is a small stand-in for the people of the world. `who` on a house is meant for the key of the person who lives there.
