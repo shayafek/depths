@@ -77,5 +77,7 @@ Automatic tests covered chopping, crafting, digging, the boss, saving and dying.
 - Saving from inside goes through `asOutside`, so the saved world is always the outdoor one. `homeIn` is the house whose bed the player wakes up in.
 - Players do not build houses. They place furniture in their own house; the ground under houses and the other houses cannot be changed (`kept`, `mayPlace`).
 - Order matters: your own house first, then the camps (`addFolk`), then the other houses, which keep off the camps (`offCamp`). `campAt` is the ground of a camp, `kept` also covers houses. A new world that lacks a person, a house or the flippers is made again.
-- Older worlds get the houses once, when they are opened, only on ground where nobody dug or built (`plot`).
-- Rosa is a small stand-in for the people of the world. `who` on a house is meant for the key of the person who lives there.
+- Seven kinds: `own`, four in the green hills, `snow` and `sand` in their own areas (`land`). `far` is the least distance from your own house. To add a kind: an entry in `HOUSE`, `SETUP` and `LIVES`, and the pictures `house_`, `room_` and a tone in `TONES`.
+- Older worlds get the kinds they lack once, when they are opened (`hk` in the save says how many kinds were tried), only on ground where nobody dug or built (`plot`). A house without room is left out.
+- `LIVES` says who lives in each house and what they say: two lines of hello, then small talk, and one line for the night. It has the same fields as `FOLK` (n, job, v, hi, idle). They give no quests yet; they are not in `FOLK`, so they have no camp, no page in the quest book and no marks.
+- `drawWay` is the yellow arrow to your own house. It shows until you go in for the first time (`made.sawhome`). `made.home` is the first step of the tutorial.

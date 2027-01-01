@@ -6,7 +6,11 @@
 - A talk window, marks above the heads of people who need you, and a quest book (J).
 - The note in the corner shows a quest from a person under the main quest, and where to go.
 - Worlds from earlier versions get the people too, where nothing was dug or built.
-- Houses you can enter: your own house near the start, with furniture to craft and arrange, a bed, a stove and a wardrobe, and a neighbour's house.
+- Houses you can enter: your own house near the start, with furniture to craft and arrange, a bed, a stove and a wardrobe.
+- A yellow arrow shows the way to your house from the first second, and going home is the first step of the tutorial.
+- Six people live in houses of their own and like to talk: Rosa, Bruno the baker, Ada the librarian, Fern in a mushroom, Nils in the snow and Zara in the desert.
+- Seven more pieces of furniture: bread oven, bread rack, reading desk, tool table, painted pots, cauldron and mushroom lamp.
+- Cutting a tall pine leaves no branches in the air.
 - New worlds always have the flippers, and much more often a water cave with a way in from the surface.
 
 ## 1.2.1
