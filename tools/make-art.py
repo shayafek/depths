@@ -103,7 +103,7 @@ S['glass'] = im
 # ---------------------------------------------------------------- plants
 R = random.Random(12)
 for i in range(3):
-    im = recolor(old(f'lf{i*16}'), ['#14403a', '#1d5647', '#286b52', '#348062']); px = im.load()
+    im = recolor(old(f'lf{i*16}'), ['#14403a', '#1d5647', '#286b52', '#348062']); px = im.load(); S[f'pineg{i}'] = im.copy()
     for x in range(16):
         h = R.randint(3, 7)
         for y in range(h): px[x, y] = rgb('#ffffff' if y < h-2 else '#d3e2f2')

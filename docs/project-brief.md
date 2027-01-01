@@ -36,3 +36,10 @@ Automatic tests covered chopping, crafting, digging, the boss, saving and dying.
 4. Options for players: volume, key settings, save export.
 5. Get 3 to 5 friends to test it.
 6. Pick a unique name, make a store page, publish.
+
+## World update (areas, treasure, home)
+- New worlds are 640 x 160 with snow and desert at the sides, green hills in the middle and lava caves below. Older saves keep 320 x 160 and have no areas or treasure; `W` is a variable for this reason.
+- Blocks 24 to 59 are new. Chest contents are saved in `chests`, keyed by block position, and are rolled the first time a chest is opened or broken.
+- Destroy blocks with `pop(c,r)` or `breakTile(c,r)`, never with `set(c,r,AIR)` alone, so that chests spill and doors and beds vanish whole.
+- E uses the nearest station, chest, door, bed or TNT (`NEARBY`, `interact`). Tab always opens the inventory.
+- New art is drawn by `tools/make-art.py`, which writes `ATLAS2` into the page. Rules are checked by `node tools/test.js`.
