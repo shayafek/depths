@@ -158,19 +158,23 @@ const SONG={
    if(part===0){for(const q of[24,27,30])note('triangle',n+q,t,4.2*b,.035,{a:.5,hold:1});
     if(i>3)for(const q of[24,27,30]){saw(n+q,t,b*.5,.07,{lp:1700});saw(n+q,t+1.5*b,b*.35,.06,{lp:1700})}
     if(i%2)for(let k=0;k<4;k++)note('sine',[86,87,86,80][k],t+k*b,b*.9,.035,{a:.02})}
-   if(part===1){const ring=major?[24,28,31]:[24,27,31];for(const q of ring)for(let k=0;k<16;k++)note('sawtooth',n+q,t+k*b/4,b*.22,k%4?.018:.03,{lp:2200});
+   if(part===1){const ring=major?[24,28,31]:[24,27,31];for(const q of ring)note('sawtooth',n+q,t,4*b,.026,{lp:2200,trem:16});
     me[i].split(' ').forEach((m,k,all)=>{if(m==='.')return;let len=1;while(all[k+len]==='.')len++;saw(m,t+k*b/2,len*b*.5,.11,{lp:1900,a:.02,hold:1});note('square',m,t+k*b/2,len*b*.48,.045,{lp:1200,hold:1})});
     hit('snare',t+2*b,.13)}
-   if(part===2){for(const q of[24,27,30,36])for(let k=0;k<16;k++)note('sawtooth',n+q,t+k*b/4,b*.22,.02+up*.05,{lp:1200+up*3200});
+   if(part===2){for(const q of[24,27,30,36])note('sawtooth',n+q,t,4*b,.02+up*.05,{lp:1200+up*3200,trem:16});
     const step=i<20?1:i<23?.5:.25;for(let k=0;k<4;k+=step)hit('snare',t+k*b,.05+up*.16)}
    for(let k=0;k<8;k++)if(part)hit('hat',t+k*b/2,.018)});
   return lows.length*4*b}};
 // plays the notes once into a recording; the end that rings on is mixed back into the start, so the loop has no gap
 async function makeSong(song){const len=song(()=>{},()=>{}),tail=3,o=new OfflineAudioContext(1,Math.ceil((len+tail)*RATE),RATE),noise=o.createBuffer(1,RATE,RATE),nd=noise.getChannelData(0);for(let i=0;i<RATE;i++)nd[i]=Math.random()*2-1;
- const env=(t,d,v,a,hold)=>{const g=o.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);if(hold)g.gain.setValueAtTime(v,t+Math.max(a,d*.6));g.gain.exponentialRampToValueAtTime(.0004,t+d);g.connect(o.destination);return g},
+ const env=(t,d,v,a,hold,to=o.destination,trem)=>{const g=o.createGain();g.connect(to);
+   // trem: the note trembles that many times instead of fading once
+   if(trem){const q=d/trem;for(let k=0;k<trem;k++){g.gain.setValueAtTime(0,t+k*q);g.gain.linearRampToValueAtTime(v*(k%4?.75:1.15),t+k*q+a);g.gain.linearRampToValueAtTime(0,t+k*q+q*.9)}return g}
+   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);if(hold)g.gain.setValueAtTime(v,t+Math.max(a,d*.6));g.gain.exponentialRampToValueAtTime(.0004,t+d);return g},
   run=(s,g,t,d)=>{s.connect(g);s.start(t);s.stop(t+d+.02)},
-  filt=(type,f,to)=>{const q=o.createBiquadFilter();q.type=type;q.frequency.value=f;q.connect(to);return q};
- song((w,n,t,d,v,{a=.006,hold,lp,det=0}={})=>{const s=o.createOscillator();s.type=w;s.detune.value=det;s.frequency.value=pitch(n);const g=env(t,d,v,a,hold);run(s,lp?filt('lowpass',lp,g):g,t,d)},
+  filt=(type,f,to)=>{const q=o.createBiquadFilter();q.type=type;q.frequency.value=f;q.connect(to);return q},
+  low={},shared=f=>low[f]??=filt('lowpass',f,o.destination); // notes with the same filter share one, which renders far faster
+ song((w,n,t,d,v,{a=.006,hold,lp,det=0,trem}={})=>{const s=o.createOscillator();s.type=w;s.detune.value=det;s.frequency.value=pitch(n);run(s,env(t,d,v,a,hold,lp?shared(lp):undefined,trem),t,d)},
   (k,t,v,f)=>{if(k==='boom'){const s=o.createOscillator(),q=o.createBufferSource();s.frequency.setValueAtTime(f*1.8,t);s.frequency.exponentialRampToValueAtTime(f,t+.07);run(s,env(t,.5,v,.004),t,.5);q.buffer=noise;run(q,filt('lowpass',420,env(t,.12,v*.7,.002)),t,.12)}
    else if(k==='kick'||k==='drop'){const s=o.createOscillator(),d=k==='kick'?.2:.14;s.frequency.setValueAtTime(k==='kick'?150:f,t);s.frequency.exponentialRampToValueAtTime(k==='kick'?42:f*1.5,t+d*.6);run(s,env(t,d,v,.003),t,d)}
    else{const s=o.createBufferSource(),d=k==='hat'?.05:.16;s.buffer=noise;run(s,filt('highpass',k==='hat'?6000:1400,env(t,d,v,.002)),t,d)}});
