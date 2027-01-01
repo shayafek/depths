@@ -33,6 +33,8 @@ button{font:inherit;color:#fff;background:#3b2f63;border:3px solid #6f5fa8;paddi
 #cur{position:fixed;z-index:40;pointer-events:none;transform:translate(-50%,-50%)}#cur img{width:42px;height:42px}#cur b{position:absolute;right:-4px;bottom:-6px;text-shadow:0 0 3px #000,1px 1px 0 #000}
 #tip{position:fixed;z-index:41;pointer-events:none;background:#0d0820;border:2px solid #ffd23e;padding:5px 10px;font-size:14px;max-width:240px}#tip b{color:#ffd23e}
 .ver{position:fixed;right:12px;bottom:8px;font-size:14px;color:#cfc6ef;text-shadow:0 0 3px #000,1px 1px 0 #000;pointer-events:none}
+#cheats{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;max-width:calc(100% - 30px)}#cheats button{font-size:13px;padding:2px 8px;border-width:2px}#cheats button.on{background:#3f9a3a;border-color:#8ee04f}#recs.short{height:min(330px,44vh)}
+#allitems{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:3px}#allitems .slot{width:auto;height:auto;aspect-ratio:1}#allitems .slot img{width:70%;height:auto}
 </style></head><body><canvas id="c"></canvas>
 <div id="load" class="screen">Loading...</div>
 <div id="hud" hidden><div id="hp"></div><div id="quest"></div><div id="depth"></div><div id="boss" hidden>Jelly King<div><i></i></div></div><div id="held"></div><div id="bar"></div><button id="bagbtn">Inventory (E)</button></div>
@@ -123,14 +125,14 @@ const P={x:0,y:0,w:9,h:21,vx:0,vy:0,face:1,ground:false,hp:100,inv:0,quiet:9,fal
 const K={},M={x:0,y:0,l:false,mode:''};
 const spawnPoint=()=>{for(let i=0;i<120;i++){const c=(W>>1)+(i%2?1:-1)*Math.ceil(i/2);let r=surf[c];while(r>2&&solid(c,r-1))r--;if(solid(c,r)&&!solid(c,r-2))return[c*T+3,r*T-P.h-.1]}return[W*T/2,60]};
 function resetPlayer(){[P.x,P.y]=spawnPoint();P.vx=P.vy=0;P.hp=100;P.inv=2;P.fallY=P.y;P.quiet=9;cam.x=P.x;cam.y=P.y}
-function newGame(d){diff=d;generate();inv=Array(36).fill(null);armor=held=null;sel=0;made={};time=.12;mobs=[];drops=[];shots=[];parts=[];boss=null;crowned=false;deaths=0;resetPlayer();begin();save()}
+function newGame(d){if(d==='creative')return startCreative();cr=null;diff=d;generate();inv=Array(36).fill(null);armor=held=null;sel=0;made={};time=.12;mobs=[];drops=[];shots=[];parts=[];boss=null;crowned=false;deaths=0;resetPlayer();begin();save()}
 function begin(){state='play';boss=null;mobs=[];shots=[];$('#title').hidden=true;$('#hud').hidden=false;drawBar();drawHud();quest()}
 // ---------- saving (in this browser)
 const KEY='depths-1';
 const rle=a=>{let o=[],p=a[0],n=0;for(const v of a){if(v===p)n++;else{o.push(p+(n>1?'*'+n:''));p=v;n=1}}o.push(p+(n>1?'*'+n:''));return o.join()},unrle=(s,a)=>{let i=0;for(const q of s.split(',')){const[v,n]=q.split('*');for(let k=n?+n:1;k--&&i<a.length;)a[i++]=+v}return i===a.length};
 function save(){if(state!=='play'&&state!=='dead')return;lastSave=performance.now();const bag=inv.map(s=>s?[s.k,s.n]:0);if(held){const i=bag.indexOf(0);if(i>=0)bag[i]=[held.k,held.n]}
- try{localStorage.setItem(KEY,JSON.stringify({t:rle(tile),w:rle(wall),s:[...surf],inv:bag,armor,sel,made,time,diff,crowned,deaths,p:P.hp>0?[P.x,P.y,P.hp]:0}))}catch(e){}}
-function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(!d||!unrle(d.t,tile)||!unrle(d.w,wall))return false;surf.set(d.s);inv=d.inv.map(s=>s&&I[s[0]]?{k:s[0],n:s[1]}:null);armor=d.armor;sel=d.sel;made=d.made;time=d.time;diff=d.diff;crowned=d.crowned;deaths=d.deaths||0;held=null;drops=[];parts=[];resetPlayer();if(d.p){[P.x,P.y,P.hp]=d.p;P.fallY=P.y;cam.x=P.x;cam.y=P.y}return true}catch(e){return false}}
+ try{localStorage.setItem(KEY,JSON.stringify({cr:cr||undefined,t:rle(tile),w:rle(wall),s:[...surf],inv:bag,armor,sel,made,time,diff,crowned,deaths,p:P.hp>0?[P.x,P.y,P.hp]:0}))}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(!d||!unrle(d.t,tile)||!unrle(d.w,wall))return false;surf.set(d.s);inv=d.inv.map(s=>s&&I[s[0]]?{k:s[0],n:s[1]}:null);armor=d.armor;sel=d.sel;made=d.made;time=d.time;diff=d.diff;cr=TEST&&d.cr||null;crowned=d.crowned;deaths=d.deaths||0;held=null;drops=[];parts=[];resetPlayer();if(d.p){[P.x,P.y,P.hp]=d.p;P.fallY=P.y;cam.x=P.x;cam.y=P.y}return true}catch(e){return false}}
 const hasSave=()=>{try{return!!localStorage.getItem(KEY)}catch(e){return false}};
 // ======================= bag =======================
 const count=k=>inv.reduce((a,s)=>a+(s&&s.k===k?s.n:0),0);
@@ -149,7 +151,7 @@ function drawBag(){
  const list=REC.map((r,i)=>[r,i,canMake(r)]).filter(([r])=>!only||canMake(r));
  $('#recs').innerHTML=list.map(([r,i,ok])=>`<button class="rec${ok?' ok':''}" data-r="${i}"><img src="${icon(r[0])}" alt="" draggable="false"><span><strong>${I[r[0]].name}${r[1]>1?' ×'+r[1]:''}</strong><em>${Object.keys(r[2]).map(q=>`<u class="${count(q)>=r[2][q]?'':'no'}"><img src="${icon(q)}" alt="${I[q].name}" title="${I[q].name}">${count(q)}/${r[2][q]}</u>`).join('')}</em></span>${r[3]?`<small class="${near[r[3]]?'':'no'}">${near[r[3]]?'':'Needs '}${ST[r[3]][0]}</small>`:''}</button>`).join('')||'<p>Nothing you can craft right now.</p>';
  $('#near').textContent='Nearby: '+(Object.keys(near).map(s=>ST[s][0]).join(', ')||'no workbench');
- const h=$('#cur');h.innerHTML=slotHTML(held);h.hidden=!held}
+ const h=$('#cur');h.innerHTML=slotHTML(held);h.hidden=!held;drawCheats()}
 let only=false;
 function toggleBag(v=!open){if(state!=='play')return;open=v;$('#bag').hidden=!open;$('#tip').hidden=true;M.l=false;if(!open&&held){const n=give(held.k,held.n);if(n)drop(held.k,n,P.x,P.y);held=null;$('#cur').hidden=true}drawBag();drawBar()}
 function clickSlot(i,right,shift){const s=inv[i];
@@ -176,7 +178,7 @@ const over=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
 function puff(x,y,cols,n=8,v=70){for(let i=0;i<n;i++)parts.push({x,y,vx:rnd(-v,v),vy:rnd(-v*1.5,v*.2),c:cols[i%cols.length],a:rnd(.35,.8),s:rnd(1,2.6)})}
 const COL={[GRASS]:['#58b83c','#8a5a3a'],[DIRT]:['#8a5a3a','#6d432b'],[STONE]:['#7d8190','#9a9eae'],[TRUNK]:['#8a5b37','#6b4326'],[LOG]:['#8a5b37'],[LEAVES]:['#3f9a3a','#77cf5d'],[PLANKS]:['#c58f55'],[DEEP]:['#3f4663','#59618a'],[BASALT]:['#452c36','#8a4038'],[COAL]:['#2a2a33','#7d8190'],[IRON]:['#f7cda9','#7d8190'],[GOLD]:['#ffcb2e','#3f4663'],[DIAMOND]:['#48e0ee','#3f4663'],[RUBY]:['#ff3b5c','#452c36']};
 function drop(k,n,x,y){drops.push({k,n,x:x-4,y:y-4,w:8,h:8,vx:rnd(-30,30),vy:rnd(-80,-30),t:0,ground:false})}
-function hurt(d,fromX,real){if(P.inv>0||state!=='play')return;if(!real){d*=DIFF[diff].d;d=Math.max(1,Math.round(d-(armor?I[armor].def:0)*.8))}else d=Math.round(d);P.hp-=d;P.quiet=0;P.inv=.7;shake=5;play('hurt',.8);say('-'+d,P.x+4,P.y-4,'#ff6a6a');puff(P.x+4,P.y+10,['#ff4a5f','#a92038'],8);if(fromX!==undefined){P.vx=(P.x>fromX?1:-1)*170;P.vy=-130}drawHud();
+function hurt(d,fromX,real){if(cr&&cr.god&&!cr.die)return;if(P.inv>0||state!=='play')return;if(!real){d*=DIFF[diff].d;d=Math.max(1,Math.round(d-(armor?I[armor].def:0)*.8))}else d=Math.round(d);P.hp-=d;P.quiet=0;P.inv=.7;shake=5;play('hurt',.8);say('-'+d,P.x+4,P.y-4,'#ff6a6a');puff(P.x+4,P.y+10,['#ff4a5f','#a92038'],8);if(fromX!==undefined){P.vx=(P.x>fromX?1:-1)*170;P.vy=-130}drawHud();
  if(P.hp<=0){P.hp=0;state='dead';deaths++;toggleOff();for(const k in{coal:1,iron:1,gold:1,gel:1,stone:1,deep:1}){const n=Math.floor(count(k)*.3);if(n)take(k,n)}drawHud();drawBar();$('#dead').hidden=false;save()}}
 function toggleOff(){if(open){open=false;$('#bag').hidden=true;if(held){give(held.k,held.n);held=null}$('#cur').hidden=true}M.l=false}
 function respawn(){$('#dead').hidden=true;state='play';mobs=[];shots=[];boss=null;resetPlayer();drawHud();drawBar()}
@@ -192,7 +194,7 @@ function hitMob(m,d,dir){if(m.hurtT>0)return;m.hurtT=.18;d=Math.round(d*rnd(.88,
 function kill(m){m.dead=true;const x=m.x+m.w/2,y=m.y+m.h/2;puff(x,y,m.king?['#59a6ff','#ffd23e']:{slime:['#5fd06a'],purple:['#b06ff0'],red:['#ff6a3d'],bat:['#6a5592'],zombie:['#6fae5a','#5a5470'],skeleton:['#e8e6da']}[m.k],m.king?60:14,m.king?160:80);
  if(m.king){boss=null;crowned=true;made.king=1;quest();play('win');toast('You beat the Jelly King!','gold');for(let i=0;i<6;i++)drop('goldbar',2,x+i*6-18,y);drop('diamond',8,x,y);drop('potion',3,x,y);save();return}
  if(/slime|purple|red/.test(m.k))drop('gel',m.k==='red'?3:ri(1,2),x,y);if(m.k==='zombie'&&Math.random()<.35)drop('apple',1,x,y);if(m.k==='skeleton')drop(Math.random()<.5?'arrow':'coal',ri(2,4),x,y)}
-function summonKing(){if(boss)return toast('He is already here!');if(P.y/T>surf[clamp(Math.floor(P.x/T),0,W-1)]+4)return toast('You need to be on the surface','bad');take('summon',1);const hp=Math.round(1600*DIFF[diff].h);boss={king:1,x:P.x+140,y:P.y-230,w:62,h:42,vx:0,vy:0,hp,max:hp,d:34,t:0,face:1,flash:0,ground:false,adds:0};mobs.push(boss);play('roar');toast('The Jelly King is coming!!!','bad');shake=10;drawBar()}
+function summonKing(){if(boss)return toast('He is already here!');if(P.y/T>surf[clamp(Math.floor(P.x/T),0,W-1)]+4)return toast('You need to be on the surface','bad');spend('summon');const hp=Math.round(1600*DIFF[diff].h);boss={king:1,x:P.x+140,y:P.y-230,w:62,h:42,vx:0,vy:0,hp,max:hp,d:34,t:0,face:1,flash:0,ground:false,adds:0};mobs.push(boss);play('roar');toast('The Jelly King is coming!!!','bad');shake=10;drawBar()}
 function mobStep(m,dt){m.t+=dt;m.flash-=dt;m.hurtT=(m.hurtT||0)-dt;const dx=P.x+4-(m.x+m.w/2),dy=P.y+10-(m.y+m.h/2),dir=dx>0?1:-1,alive=state==='play';
  if(m.k==='bat'){m.vx+=dir*170*dt;m.vy+=(dy>0?1:-1)*150*dt+Math.sin(m.t*9)*3;m.vx=clamp(m.vx,-88,88);m.vy=clamp(m.vy,-70,70);const a=m.vx,b=m.vy;move(m,dt);if(m.hitX)m.vx=-a*.7;if(!m.vy)m.vy=-b*.7}
  else if(m.k==='zombie'||m.k==='skeleton'){const sp=m.k==='zombie'?34:46;if(m.hurtT<=0)m.vx+=(dir*sp-m.vx)*Math.min(1,dt*8);m.face=dir;m.walk+=Math.abs(m.vx)*dt;m.vy=Math.min(m.vy+800*dt,330);move(m,dt,true);if(m.hitX&&m.ground)m.vy=-265;if(m.k==='zombie'&&night()<.05&&m.y/T<surf[clamp(Math.floor(m.x/T),0,W-1)]+2)hitMob(m,4,0)}
@@ -220,23 +222,24 @@ function useHeld(dt){const s=inv[sel],it=s&&I[s.k],[c,r,wx,wy]=mouseTile(),t=at(
  if(!M.l){M.mode='';crack=0;crackAt=-1;P.swing=Math.max(0,P.swing-dt*4);return}
  const fresh=!M.mode;if(fresh){M.mode=it&&it.place&&(t===AIR||t===LAVA)?'place':it&&(it.heal||it.summon)?'use':it&&it.bow?'bow':'hit'}
  if(wx>P.x+4.5)P.face=1;else P.face=-1;
- if(M.mode==='use'){if(fresh){if(it.heal){if(P.hp>=100)toast('Your health is full');else{P.hp=Math.min(100,P.hp+it.heal);say('+'+it.heal,P.x+4,P.y-4,'#7dff8a');take(s.k,1);play('craft',.5);drawHud();drawBar()}}else summonKing()}return}
- if(M.mode==='bow'){if(P.cool<=0){if(!count('arrow')){if(fresh)toast('No arrows. Craft some at a workbench','bad');return}take('arrow',1);const a=Math.atan2(wy-(P.y+8),wx-(P.x+4.5));shots.push({x:P.x+4,y:P.y+8,vx:Math.cos(a)*380,vy:Math.sin(a)*380-20,t:0});P.cool=.5;P.swing=.4;play('jump',.6);drawBar()}return}
+ if(M.mode==='use'){if(fresh){if(it.heal){if(P.hp>=100)toast('Your health is full');else{P.hp=Math.min(100,P.hp+it.heal);say('+'+it.heal,P.x+4,P.y-4,'#7dff8a');spend(s.k);play('craft',.5);drawHud();drawBar()}}else summonKing()}return}
+ if(M.mode==='bow'){if(P.cool<=0){if(!count('arrow')){if(fresh)toast('No arrows. Craft some at a workbench','bad');return}spend('arrow');const a=Math.atan2(wy-(P.y+8),wx-(P.x+4.5));shots.push({x:P.x+4,y:P.y+8,vx:Math.cos(a)*380,vy:Math.sin(a)*380-20,t:0});P.cool=.5;P.swing=.4;play('jump',.6);drawBar()}return}
  if(M.mode==='place'){if(!it||!it.place){return}if((t===AIR||(t===LAVA&&B[it.place].solid))&&reach(c,r)&&P.cool<=0){const q=it.place,b={x:c*T,y:r*T,w:T,h:T};
    if(B[q].solid&&(over(b,P)||mobs.some(m=>over(b,m))))return;if(!wall[r*W+c]&&![[1,0],[-1,0],[0,1],[0,-1]].some(([a,z])=>{const u=at(c+a,r+z);return u!==AIR&&u!==LAVA}))return;
    if([BENCH,FURNACE,ANVIL].includes(q)&&!solid(c,r+1)){if(fresh)toast('Place it on solid ground','bad');return}if((q===TORCH||q===LANTERN)&&!support(c,r))return;
-   set(c,r,q);take(s.k,1);play('place',.8);P.cool=.13;drawBar();if(q===BENCH)toast('Stand next to it and open your inventory','good')}return}
+   set(c,r,q);spend(s.k);play('place',.8);P.cool=.13;drawBar();if(q===BENCH)toast('Stand next to it and open your inventory','good')}return}
  // hitting: swing at monsters and mine
  P.swing+=dt*(it&&it.sword?3.4:3);if(P.swing>=1||fresh){P.swing=fresh?.01:0;const dmg=it&&it.dmg&&it.sword?it.dmg:it&&it.pick?3+it.pick*2:3,R=it&&it.sword?34:24,box={x:P.x+4.5+(P.face>0?-4:-R),y:P.y-10,w:R+4,h:40};let any=false;for(const m of mobs)if(!m.dead&&over(box,m)){hitMob(m,dmg,P.face);any=true}P.hitting=any}
  if(it&&it.sword){crack=0;return}
  const b=B[t];if(t===AIR||t===LAVA||!reach(c,r)||P.hitting&&!crack){crack=0;return}const id=r*W+c;if(crackAt!==id){crack=0;crackAt=id}
- const[tier,sp]=tierSpeed();if(tier<b.need){if(frame%50===1||fresh)toast(b.need>9?'This rock cannot be broken':b.need===1?'You need a pickaxe':'You need '+(b.need===3?'an ':'a ')+MAT[b.need].toLowerCase()+' pickaxe or better','bad');crack=0;return}
- const wood=[TRUNK,LOG,PLANKS,LEAVES,BENCH,LADDER].includes(t);crack+=dt*(wood?1+(sp-1)*.5:sp)/b.hard;play('dig',.5,.2);if(Math.random()<dt*14)puff(clamp(wx,c*T,c*T+16),clamp(wy,r*T,r*T+16),COL[t]||['#aaa'],1,40);if(crack>=1){breakTile(c,r);crack=0;crackAt=-1}}
+ const[tier,sp]=tierSpeed();if(tier<b.need&&!(cr&&cr.fast&&b.need<9)){if(frame%50===1||fresh)toast(b.need>9?'This rock cannot be broken':b.need===1?'You need a pickaxe':'You need '+(b.need===3?'an ':'a ')+MAT[b.need].toLowerCase()+' pickaxe or better','bad');crack=0;return}
+ const wood=[TRUNK,LOG,PLANKS,LEAVES,BENCH,LADDER].includes(t);crack+=dt*(wood?1+(sp-1)*.5:sp)/b.hard;play('dig',.5,.2);if(Math.random()<dt*14)puff(clamp(wx,c*T,c*T+16),clamp(wy,r*T,r*T+16),COL[t]||['#aaa'],1,40);if(cr&&cr.fast)crack=1;if(crack>=1){breakTile(c,r);crack=0;crackAt=-1}}
 function playerStep(dt){
  const L=!open&&(K.KeyA||K.ArrowLeft),R=!open&&(K.KeyD||K.ArrowRight),U=!open&&(K.KeyW||K.ArrowUp||K.Space),Dn=!open&&(K.KeyS||K.ArrowDown),onL=touchTile({x:P.x+2,y:P.y+2,w:P.w-4,h:P.h-3},LADDER),lava=touchTile({x:P.x+1,y:P.y+4,w:P.w-2,h:P.h-6},LAVA);
  const want=(R?1:0)-(L?1:0),sp=lava?34:92;P.vx+=(want*sp-P.vx)*Math.min(1,dt*(P.ground?14:8));if(want&&!M.l)P.face=want;
  if(onL&&(U||Dn||P.vy>40)){P.vy=U?-85:Dn?85:0;P.fallY=P.y}else P.vy=Math.min(P.vy+800*dt,lava?40:420);
  P.air=P.ground?.09:P.air-dt;if(U&&!onL&&(P.air>0||lava)){P.vy=lava?-90:-272;P.air=0;if(!lava)play('jump',.5)}
+ if(cr&&cr.fly&&U&&!onL)P.vy=-190;
  const fell=P.fallY;if(P.vy<0||onL||lava)P.fallY=P.y;const was=P.ground;move(P,dt,!!want);P.step*=Math.pow(.0001,dt);
  if(P.ground){const d=(P.y-fell)/T;if(!was&&d>7)hurt((d-7)*7+6,undefined,true);P.fallY=P.y}
  P.walk=want&&P.ground?P.walk+Math.abs(P.vx)*dt:P.walk;P.moving=!!want;P.inv-=dt;P.quiet+=dt;if(lava)hurt(22,undefined,true);
@@ -320,6 +323,20 @@ function render(){
 const iimg={};function iconImg(k){if(!iimg[k]){iimg[k]=new Image();iimg[k].src=icon(k)}return iimg[k]}
 function resize(){const d=window.devicePixelRatio||1;cv.width=Math.round(innerWidth*d);cv.height=Math.round(innerHeight*d);S=Math.max(2,Math.round(Math.min(cv.height/235,cv.width/360)));VW=cv.width/S;VH=cv.height/S;wc.width=cv.width;wc.height=cv.height}
 let prev=0,acc=0;function loop(t){const dt=Math.min(.1,(t-prev)/1000);prev=t;if(state!=='pause'){acc+=dt;while(acc>=1/60){update(1/60);acc-=1/60}render()}requestAnimationFrame(loop)}
+// ======================= creative mode, for test copies only =======================
+// It exists only when the version number has the word "test" in it, so a released game never has it.
+const TEST=/test/.test($('meta[name=version]').content);let cr=null;
+const spend=k=>{if(!cr)take(k,1)};
+function startCreative(){newGame('normal');cr={god:1,fast:1,fly:1,items:1};for(const k of['pick6','sword6','bow','torch','ladder','brick','potion','summon','workbench','furnace','anvil','arrow'])give(k,I[k].max);armor='armor4';made={};quest();drawBar();save();toast('Creative mode: press E for every item and the test buttons','good')}
+function goTo(row){const c=clamp(Math.floor((P.x+4)/T),6,W-7);mobs=mobs.filter(m=>m.king);if(!row){const s=surf[c];let r=s;while(r>2&&solid(c,r-1))r--;P.y=r*T-P.h-.1}else{for(let x=-3;x<=3;x++)for(let y=-3;y<=1;y++)set(c+x,row+y,y===1||x===-3||x===3||y===-3?BRICK:AIR);set(c-2,row,LANTERN);set(c+2,row,LANTERN);P.y=(row+1)*T-P.h-.1}P.x=c*T+3;P.vx=P.vy=0;P.fallY=P.y;cam.x=P.x;cam.y=P.y}
+function nextGoal(){const q=QUEST.find(([k])=>!made[k]);if(q){made[q[0]]=1;quest()}}
+const CHEAT=[['items','All items',()=>cr.items=!cr.items],['god','No damage',()=>cr.god=!cr.god],['fast','Instant mining',()=>cr.fast=!cr.fast],['fly','Fly (hold W)',()=>cr.fly=!cr.fly],
+ [0,()=>'Difficulty: '+DIFF[diff].n,()=>diff={easy:'normal',normal:'hard',hard:'easy'}[diff]],[0,()=>night()>.5?'Make it day':'Make it night',()=>time=night()>.5?.12:.65],
+ [0,'Go to surface',()=>goTo(0)],[0,'Stone',()=>goTo(48)],[0,'Deep stone',()=>goTo(82)],[0,'Basalt',()=>goTo(118)],[0,'Lava',()=>goTo(131)],
+ [0,'Skip to next goal',()=>nextGoal()],[0,'Die now',()=>{toggleBag(false);P.inv=0;cr.die=1;hurt(9999,undefined,true);cr.die=0}],[0,'Empty inventory',()=>{inv=Array(36).fill(null);held=null}]];
+function drawCheats(){let e=$('#cheats');if(!e){e=document.createElement('div');e.id='cheats';$('#top').before(e);e.onclick=v=>{const b=v.target.closest('button');if(b&&cr){CHEAT[+b.dataset.c][2]();b.blur();drawBag();drawBar()}}}
+ e.hidden=!cr;$('#recs').classList.toggle('short',!!cr);if(!cr)return;e.innerHTML=CHEAT.map(([k,t],i)=>`<button data-c="${i}" class="${k&&cr[k]?'on':''}">${typeof t==='function'?t():t}</button>`).join('');
+ if(cr.items)$('#recs').innerHTML='<div id="allitems">'+Object.keys(I).map(k=>`<div class="slot" data-k="${k}"><img src="${icon(k)}" alt="${I[k].name}" draggable="false"></div>`).join('')+'</div>'}
 // ======================= input and menus =======================
 function pause(v){if(v&&state==='play'){toggleOff();state='pause';$('#pause').hidden=false;save()}else if(!v&&state==='pause'){state='play';$('#pause').hidden=true;acc=0}}
 function toTitle(){save();state='title';for(const s of['#pause','#dead','#hud','#bag'])$(s).hidden=true;$('#title').hidden=false;$('#cont').hidden=!hasSave();$('#new').hidden=false;$('#pickdiff').hidden=true}
@@ -337,12 +354,13 @@ function setup(){
  addEventListener('wheel',e=>{if(state!=='play'||open||!e.deltaY)return;const n=performance.now();if(n-(M.w||0)<60)return;M.w=n;sel=(sel+(e.deltaY>0?1:8))%9;M.mode='';drawBar()},{passive:true});
  $('#bar').addEventListener('mousedown',e=>{const s=e.target.closest('.slot');if(s&&!open){sel=+s.dataset.i;drawBar()}});
  $('#slots').addEventListener('mousedown',e=>{const s=e.target.closest('.slot');if(s)clickSlot(+s.dataset.i,e.button===2,e.shiftKey)});$('#arm').addEventListener('mousedown',clickArmor);
- $('#recs').addEventListener('click',e=>{const b=e.target.closest('.rec');if(b)craft(REC[+b.dataset.r])});
- $('#bag').addEventListener('mouseover',e=>{const s=e.target.closest('.slot,.rec'),t=$('#tip');let k=null;if(s){if(s.dataset.r)k=REC[+s.dataset.r][0];else if(s.id==='arm')k=armor;else k=inv[+s.dataset.i]&&inv[+s.dataset.i].k}t.hidden=!k||!!held;if(k)t.innerHTML=`<b>${I[k].name}</b>${I[k].tip?`<br>${I[k].tip}`:''}`});
+ $('#recs').addEventListener('click',e=>{const a=e.target.closest('[data-k]');if(a&&cr){give(a.dataset.k,I[a.dataset.k].max);play('craft',.4);drawBag();drawBar();return}const b=e.target.closest('.rec');if(b)craft(REC[+b.dataset.r])});
+ $('#bag').addEventListener('mouseover',e=>{const s=e.target.closest('.slot,.rec'),t=$('#tip');let k=null;if(s){if(s.dataset.k)k=s.dataset.k;else if(s.dataset.r)k=REC[+s.dataset.r][0];else if(s.id==='arm')k=armor;else k=inv[+s.dataset.i]&&inv[+s.dataset.i].k}t.hidden=!k||!!held;if(k)t.innerHTML=`<b>${I[k].name}</b>${I[k].tip?`<br>${I[k].tip}`:''}`});
  $('#only').addEventListener('click',()=>{only=!only;$('#only').textContent=only?'Show all recipes':'Only what I can craft now';drawBag()});$('#close').onclick=()=>toggleBag(false);
  $('#bagbtn').onclick=()=>{toggleBag();$('#bagbtn').blur()};
  $('#cont').onclick=()=>{audioStart();if(load())begin();else{toast('Could not open the saved world','bad')}};
  $('#new').onclick=()=>{audioStart();$('#new').hidden=$('#cont').hidden=true;$('#pickdiff').hidden=false;$('#warn').hidden=!hasSave()};
+ if(TEST){const b=document.createElement('button');b.dataset.d='creative';b.textContent='Creative (test copy only)';$('#warn').before(b)}
  $('#pickdiff').addEventListener('click',e=>{const d=e.target.dataset.d;if(d)newGame(d);else if(e.target.id==='back'){$('#pickdiff').hidden=true;$('#new').hidden=false;$('#cont').hidden=!hasSave()}});
  for(const v of document.querySelectorAll('.ver'))v.textContent='v'+$('meta[name=version]').content;
  $('#respawn').onclick=respawn;$('#resume').onclick=()=>pause(false);$('#quit').onclick=toTitle;
