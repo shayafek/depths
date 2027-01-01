@@ -43,3 +43,10 @@ Automatic tests covered chopping, crafting, digging, the boss, saving and dying.
 - Destroy blocks with `pop(c,r)` or `breakTile(c,r)`, never with `set(c,r,AIR)` alone, so that chests spill and doors and beds vanish whole.
 - E uses the nearest station, chest, door, bed or TNT (`NEARBY`, `interact`). Tab always opens the inventory.
 - New art is drawn by `tools/make-art.py`, which writes `ATLAS2` into the page. Rules are checked by `node tools/test.js`.
+
+## Interface and reach
+- The interface is pixel art too: wood, leather, paper and brass, drawn by `tools/make-art.py` (names that start with `u_`) and placed with `border-image`. `--u` is the screen size of one drawn pixel. Keep it looking made by hand: no gradients, glass, glow or rounded boxes.
+- The font is Jersey 10 (license in `docs/jersey-10-font-license.txt`), embedded in the page. Hebrew and other letters fall back to Rubik.
+- `reach(c,r)` is the one rule for mining and building: 4.3 blocks away at most, and not behind other blocks (`open2`).
+- `sel` is -1 when the hands are empty. Pressing the number of the chosen place again empties them.
+- Items in the bag can be dragged, or picked up with a click and put down with another.
