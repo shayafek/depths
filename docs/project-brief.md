@@ -70,3 +70,12 @@ Automatic tests covered chopping, crafting, digging, the boss, saving and dying.
 - `talk(k)` opens the talk window for any person. `ui` is `talk`, `book` or null, and while it is set the player stands still. J opens the quest book.
 - Quests from people start after the tutorial. Their prizes do not count as done in the main quests.
 - The pictures are in `tools/folk_art.py`, which `tools/make-art.py` runs.
+
+## Houses
+- A house is a picture in the world (`houses`: kind, left column `c`, ground row `r`). `HOUSE` holds the kinds, `SETUP` what stands in a new room, `FURN` the furniture. Pictures come from `tools/house-art.py`, which writes `ATLAS3`.
+- E at the door puts the whole world away in `outer` and swaps in the room's own small world (`enterNow`, `leaveNow`). `room` is the house the player is in, or null. Code that is only about the outdoors must check `room` first.
+- Saving from inside goes through `asOutside`, so the saved world is always the outdoor one. `homeIn` is the house whose bed the player wakes up in.
+- Players do not build houses. They place furniture in their own house; the ground under houses and the other houses cannot be changed (`kept`, `mayPlace`).
+- Order matters: your own house first, then the camps (`addFolk`), then the other houses, which keep off the camps (`offCamp`). `campAt` is the ground of a camp, `kept` also covers houses. A new world that lacks a person, a house or the flippers is made again.
+- Older worlds get the houses once, when they are opened, only on ground where nobody dug or built (`plot`).
+- Rosa is a small stand-in for the people of the world. `who` on a house is meant for the key of the person who lives there.

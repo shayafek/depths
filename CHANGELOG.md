@@ -6,6 +6,8 @@
 - A talk window, marks above the heads of people who need you, and a quest book (J).
 - The note in the corner shows a quest from a person under the main quest, and where to go.
 - Worlds from earlier versions get the people too, where nothing was dug or built.
+- Houses you can enter: your own house near the start, with furniture to craft and arrange, a bed, a stove and a wardrobe, and a neighbour's house.
+- New worlds always have the flippers, and much more often a water cave with a way in from the surface.
 
 ## 1.2.1
 - The crafting list starts with what you can make now, then what you have the materials for, then the rest.
