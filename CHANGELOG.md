@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.0-test (not released)
+## 1.1.0
 - New worlds are twice as wide, with snow, a desert and lava caves, old mines, hidden rooms and treasure chests with rare items.
 - About 60 new items: helmets, boots, charms, furniture, food, potions and building blocks, and new monsters in each area.
 - E uses the workbench, furnace, anvil, chest, door or bed next to you. Tab always opens the inventory.
