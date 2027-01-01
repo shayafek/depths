@@ -7,6 +7,8 @@
 - Cats and dogs: give a cat fish or a dog meat and it becomes your friend, follows you and is saved with the world. Dogs fight monsters, cats help you heal.
 - Lakes with fish, and swimming. Craft a fishing rod and catch fish, and sometimes treasure.
 - Buckets carry water. Butterflies by day, fireflies by night.
+- Underground, blocks of the same material stand behind you in place of the painted cave.
+- An item that has just landed in the chosen slot stays in your hand when you press its number.
 - Worlds from earlier versions get lakes too, where nothing was dug or built.
 
 ## 1.1.0
