@@ -37,7 +37,28 @@ const out=await p.evaluate(async()=>{const res=[],ok=(n,v,x='')=>res.push((v?'ok
  [c,r]=room();P.inv=99;addMob('mummy',(c+6)*T,(r-.4)*T);mobs[0].y=(r+1)*T-21.1;use('icewand',c+6,r,.1);step(.4);ok('ice wand hits and slows',mobs[0]&&mobs[0].hp<mobs[0].max&&mobs[0].slow>0);
  P.inv=0;buffs.speed=3;step(3.2);ok('potions run out',!buffs.speed);use('swift',c,r-4);ok('potion gives speed',buffs.speed>80);
  for(const q of['snow','sand'])for(const n of[.12,.7]){time=n;mobs=[];P.x=(q===zone.l?zone.a>>1:(zone.b+W)>>1)*T;P.y=surf[Math.floor(P.x/T)]*T-22;for(let i=0;i<60&&!mobs.length;i++)spawn();ok('monsters come in '+q,mobs.length>0);step(.5);render()}
+ // reach: only nearby blocks that you can see
+ const mined=(x,y,s=.6)=>{const[c,r]=room();return[c,r,()=>{const t=at(c+x,r+y);use('pick6',c+x,r+y,s);return t!==AIR&&at(c+x,r+y)===AIR}]};
+ for(const[n,x,y,want]of[['the block underfoot',0,1,1],['the block two below',0,2,0],['the block three below',0,3,0],['a floor block in front',2,1,1],['a block under the floor in front',2,2,0]]){const[,,go]=mined(x,y);ok((want?'can mine ':'can not mine ')+n,go()===!!want)}
+ {let[c,r,go]=mined(3,0);for(let y=-11;y<=0;y++)set(c+2,r+y,STONE),set(c+3,r+y,STONE);ok('can not mine behind a wall',!go());set(c+2,r,AIR);P.cool=0;use('pick6',c+3,r,.6);ok('can mine it once the way is open',at(c+3,r)===AIR);
+ [c,r]=room();set(c+4,r,STONE);use('pick6',c+4,r,.6);ok('can mine four blocks away',at(c+4,r)===AIR);set(c+5,r,STONE);use('pick6',c+5,r,.6);ok('can not mine five blocks away',at(c+5,r)===STONE);set(c+5,r,AIR);use('stone',c+5,r,.1);ok('can not build five blocks away',at(c+5,r)===AIR);
+ const hit=(k,gap)=>{[c,r]=room();P.inv=9;addMob('zombie',P.x+P.w+gap*T,(r+1)*T-KIND.zombie.h-.1);const m=mobs[0],h=m.hp;inv[0]=k?{k,n:1}:null;sel=k?0:-1;settle();aim(Math.floor((m.x+5)/T),r);P.cool=0;M.l=true;M.mode='';useHeld(1/60);M.l=false;return m.hp<h};
+ ok('sword hits up close',hit('sword6',.6));ok('sword misses from 1.6 blocks',!hit('sword6',1.6));ok('hand hits up close',hit(null,.3));ok('hand misses from a block away',!hit(null,1));}
+ // empty hands
+ sel=3;pick(3);ok('same number again empties the hands',sel===-1);render();drawBar();pick(3);ok('the number takes it back',sel===3);pick(4);ok('another number switches',sel===4);pick(4);save();load();ok('empty hands survive saving',sel===-1,sel);sel=0;
  // old saves: a narrow world without areas
  setSize(320);zone=null;tile.fill(STONE);surf.fill(20);for(let i=0;i<20*320;i++)tile[i]=AIR;const old={t:rle(tile),w:rle(wall),s:[...surf],inv:Array(36).fill(0),armor:'armor2',sel:0,made:{log:1},time:.2,diff:'easy',crowned:false,deaths:0,p:[800,200,90]};newGame('normal');state='title';localStorage.setItem(KEY,JSON.stringify(old));ok('an old save opens',load());begin();step(1);render();ok('old save keeps its size and gear',W===320&&armor==='armor2'&&!gear.head&&biome(5)==='green');save();ok('old save saves again',load()&&W===320);
  return res});
+// dragging in the inventory with a real mouse
+const chk=(n,v,x='')=>out.push((v?'ok   ':'FAIL ')+n+(v?'':' '+x));
+await p.evaluate(()=>{newGame('normal');spawnT=1e9;inv=Array(36).fill(null);inv[0]={k:'stone',n:20};inv[1]={k:'helm2',n:1};inv[2]={k:'planks',n:9};held=null;armor=null;gear.head=null;toggleBag(true)});
+const mid=async q=>{const r=await p.locator(q).first().boundingBox();return[r.x+r.width/2,r.y+r.height/2]},drag=async(a,z,wait=0)=>{const f=await mid(a),t=typeof z==='string'?await mid(z):z;await p.mouse.move(...f);await p.mouse.down();await p.mouse.move((f[0]+t[0])/2,(f[1]+t[1])/2);if(wait)await p.waitForTimeout(wait);await p.mouse.move(...t);await p.mouse.up()},see=()=>p.evaluate(()=>({i:inv.map(s=>s&&s.k+s.n),h:held&&held.k,head:gear.head})),S=i=>`#bag .slot[data-i="${i}"]`;
+await drag(S(0),S(20));let v=await see();chk('drag moves an item to an empty place',v.i[20]==='stone20'&&!v.i[0]&&!v.h,JSON.stringify(v));
+await drag(S(20),S(2));v=await see();chk('drag onto another item swaps them',v.i[2]==='stone20'&&v.i[20]==='planks9'&&!v.h,JSON.stringify(v));
+await drag(S(2),[20,400]);v=await see();chk('letting go outside puts it back',v.i[2]==='stone20'&&!v.h,JSON.stringify(v));
+await drag(S(2),S(2),350);v=await see();chk('letting go in the same place puts it back',v.i[2]==='stone20'&&!v.h,JSON.stringify(v));
+await drag(S(1),'#bag .slot[data-w="head"]');v=await see();chk('drag onto the helmet place wears it',v.head==='helm2'&&!v.i[1]&&!v.h,JSON.stringify(v));
+await drag(S(2),'#bag .slot[data-w="head"]');v=await see();chk('a stone can not be worn',v.head==='helm2'&&v.i[2]==='stone20'&&!v.h,JSON.stringify(v));
+await p.locator(S(2)).click();v=await see();chk('a short click still picks up',v.h==='stone',JSON.stringify(v));await p.locator(S(9)).click();v=await see();chk('a second click puts down',v.i[9]==='stone20'&&!v.h,JSON.stringify(v));
+await p.keyboard.press('Tab');await p.evaluate(()=>{sel=0});await p.keyboard.press('3');const s1=await p.evaluate(()=>sel);await p.keyboard.press('3');chk('number keys: pick, then empty hands',s1===2&&await p.evaluate(()=>sel)===-1);
 const bad=out.filter(l=>l.startsWith('FAIL'));console.log(bad.join('\n'));console.log(out.length-bad.length+' of '+out.length+' checks passed');for(const e of new Set(errors))console.log('PAGE ERROR',e);await b.close();process.exit(bad.length||errors.length?1:0)})();

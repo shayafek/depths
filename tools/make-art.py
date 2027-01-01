@@ -2,7 +2,7 @@
 """Draws the second picture atlas (areas, treasure, furniture, gear) and writes it into public/index.html
 as ATLAS2 and ATLAS2_IMG. Run from the repository root: python3 tools/make-art.py [preview.png]
 Some pictures are recolored from the first atlas, so both stay in one style."""
-import base64, io, json, random, re, sys
+import base64, io, json, math, random, re, sys
 from PIL import Image, ImageDraw
 
 F = 'public/index.html'
@@ -272,9 +272,119 @@ for i in range(2):
     S[f'im{i+1}'] = outline(im)
 im = new(8, 8); D = ImageDraw.Draw(im); D.ellipse((0, 0, 7, 7), fill=rgb('#ff5a1a')); D.ellipse((2, 2, 5, 5), fill=rgb('#fff3a0')); S['fireball'] = im
 im = new(8, 8); D = ImageDraw.Draw(im); D.polygon([(0, 4), (4, 1), (7, 4), (4, 7)], fill=rgb('#6fe3ff')); D.rectangle((3, 3, 5, 4), fill=rgb('#ffffff')); S['icebolt'] = im
-# ---------------------------------------------------------------- HUD
-im = new(12, 12); D = ImageDraw.Draw(im); D.polygon([(1, 1), (10, 1), (10, 6), (6, 10), (5, 10), (1, 6)], fill=rgb('#97a0b6')); D.polygon([(1, 1), (5, 1), (5, 10), (1, 6)], fill=rgb('#d6deee')); S['h_shield'] = outline(im)
-S['h_bag'] = outline(art(['................', '.....dddddd.....', '....d......d....', '...mmmmmmmmmm...', '..mllllllllllm..', '..mlmmmmmmmmlm..', '..mmmmmmmmmmmm..', '..mmmmmyymmmmm..', '..dddddyyddddd..', '..mmmmmoommmmm..', '..mmmmmmmmmmmm..', '..mmmmmmmmmmmm..', '..mmmmmmmmmmmm..', '...dddddddddd...'], WD, 16))
+# ---------------------------------------------------------------- HUD: wood, leather, paper and brass, drawn at a third of their size on the screen
+WO = dict(k=rgb('#26150c'), d=rgb('#5a3519'), m=rgb('#855226'), l=rgb('#a86d35'), h=rgb('#c98d4c'), n=rgb('#3d2310'))
+def wood(w, h, seed, nails=True, tone=0, rough=True):
+    """a board with an uneven outline, grain and a nail in each corner"""
+    R = random.Random(seed); im = new(w, h); px = im.load()
+    c = WO if not tone else dict(WO, d=rgb(tone[0]), m=rgb(tone[1]), l=rgb(tone[2]), h=rgb(tone[3]))
+    top = [0]*w; bot = [h-1]*w
+    if rough:
+        for a, s in ((top, 1), (bot, -1)):
+            x = 3
+            while x < w-4:
+                n = R.randint(2, 6)
+                if R.random() < .45:
+                    for i in range(x, min(w-3, x+n)): a[i] += s
+                x += n+1
+    for x in range(w):
+        for y in range(top[x], bot[x]+1):
+            e = y in (top[x], bot[x]) or x in (0, w-1)
+            px[x, y] = c['k'] if e else c['h'] if y == top[x]+1 else c['d'] if y >= bot[x]-1 else c['m']
+    for x, y in ((0, 0), (w-1, 0), (0, h-1), (w-1, h-1)): px[x, y] = (0, 0, 0, 0)
+    for y in range(3, h-3, 3):
+        x = R.randint(1, 4)
+        while x < w-3:
+            n = R.randint(3, 10); col = R.choice([c['d'], c['l'], c['l']])
+            for i in range(x, min(w-2, x+n)): px[i, y+(1 if i-x > n*.6 else 0)] = col
+            x += n+R.randint(2, 6)
+    if nails:
+        for x in (3, w-4):
+            for y in ((3, h-4) if h > 16 else (h//2,)): px[x, y] = rgb('#d9dde6'); px[x, y+1] = c['k']
+    return im
+def paper(w, h, seed):
+    R = random.Random(seed); im = new(w, h); px = im.load(); base = rgb('#ecd8a6')
+    def jag(n):
+        o = []
+        while len(o) < n: o += [R.choice([0, 0, 1, 1, 2])]*R.randint(2, 6)
+        return o[:n]
+    t, b, l, r = jag(w), jag(w), jag(h), jag(h)
+    for x in range(w):
+        for y in range(h):
+            if x < l[y] or x > w-1-r[y] or y < t[x] or y > h-1-b[x]: continue
+            px[x, y] = base
+    o = im.copy(); q = o.load()
+    for x in range(w):
+        for y in range(h):
+            if not px[x, y][3]: continue
+            near = [(x+a, y+z) for a, z in ((1, 0), (-1, 0), (0, 1), (0, -1))]
+            if any(not (0 <= a < w and 0 <= z < h) or not px[a, z][3] for a, z in near): q[x, y] = rgb('#8a6434')
+            elif any(not (0 <= a < w and 0 <= z < h) or not px[a, z][3] for a, z in [(x+2, y), (x-2, y), (x, y+2), (x, y-2)]): q[x, y] = rgb('#d6ba7e')
+    return o
+S['u_wood'] = wood(54, 26, 21); S['u_small'] = wood(40, 14, 5, False); S['u_btn'] = wood(54, 17, 9); S['u_btng'] = wood(54, 17, 12, True, ('#2f5a2a', '#4a8038', '#5f9a48', '#8cc069'))
+S['u_paper'] = paper(54, 36, 3); S['u_note'] = paper(40, 16, 8)
+# a strap of leather with stitches, for the belt, and the cover of the book
+def leather(w, h, seed, cols=('#2a150b', '#5b2f17', '#774022', '#945531'), edge=3):
+    R = random.Random(seed); k, d, m, l = map(rgb, cols); im = Image.new('RGBA', (w, h), m); D = ImageDraw.Draw(im)
+    for _ in range(w*h//14): x, y = R.randrange(w), R.randrange(h); im.putpixel((x, y), R.choice([d, l, m]))
+    D.rectangle((0, 0, w-1, h-1), outline=k); D.line((1, 1, w-2, 1), fill=l); D.line((1, h-2, w-2, h-2), fill=d)
+    for x in range(edge+1, w-edge-1, 4):
+        for y in (edge, h-1-edge): D.line((x, y, x+1, y), fill=rgb('#e3bd7c'))
+    for y in range(edge+1, h-edge-1, 4):
+        for x in (edge, w-1-edge): D.line((x, y, x, y+1), fill=rgb('#e3bd7c'))
+    for x, y in ((0, 0), (w-1, 0), (0, h-1), (w-1, h-1)): im.putpixel((x, y), (0, 0, 0, 0))
+    return im
+S['u_belt'] = leather(48, 26, 4); S['u_cover'] = leather(48, 48, 6, ('#2a150b', '#4a2413', '#61321a', '#7c4526'), 2)
+# a pocket in the belt
+im = new(20, 20); D = ImageDraw.Draw(im); D.rectangle((1, 1, 18, 18), fill=rgb('#3a1e10')); D.rectangle((2, 3, 17, 17), fill=rgb('#4b2917'))
+D.line((1, 0, 18, 0), fill=rgb('#2a150b')); D.line((0, 1, 0, 18), fill=rgb('#2a150b')); D.line((19, 1, 19, 18), fill=rgb('#8a4e2b')); D.line((1, 19, 18, 19), fill=rgb('#a8683a'))
+for x, y in ((4, 7), (12, 5), (8, 13), (15, 14), (5, 15)): D.line((x, y, x+1, y), fill=rgb('#543019'))
+S['u_slot'] = im
+# brass corners around the chosen pocket
+im = new(24, 24)
+for fx in (0, 1):
+    for fy in (0, 1):
+        for x, y, c in [(i, 0, '#3d2708') for i in range(1, 8)]+[(0, i, '#3d2708') for i in range(1, 8)]+[(i, 1, '#ffe08a') for i in range(1, 8)]+[(1, i, '#ffe08a') for i in range(1, 8)]+[(i, 2, '#d99a2b') for i in range(2, 7)]+[(2, i, '#d99a2b') for i in range(2, 7)]+[(i, 3, '#3d2708') for i in range(3, 7)]+[(3, i, '#3d2708') for i in range(3, 7)]+[(8, 1, '#3d2708'), (8, 2, '#3d2708'), (1, 8, '#3d2708'), (2, 8, '#3d2708')]:
+            im.putpixel((23-x if fx else x, 23-y if fy else y), rgb(c))
+S['u_sel'] = im
+# an inked square on paper
+R = random.Random(31); im = Image.new('RGBA', (20, 20), rgb('#dcc38a')); D = ImageDraw.Draw(im)
+for i in range(20):
+    for x, y in ((i, 0), (i, 19), (0, i), (19, i)):
+        im.putpixel((x, y), rgb(R.choice(['#7a5429', '#7a5429', '#96703f'])))
+D.line((1, 1, 18, 1), fill=rgb('#c6a96c')); D.line((1, 1, 1, 18), fill=rgb('#c6a96c'))
+for x, y in ((0, 0), (19, 0), (0, 19), (19, 19)): im.putpixel((x, y), (0, 0, 0, 0))
+S['u_ink'] = im
+im = recolor(S['u_ink'], ['#a5401f', '#c9703a', '#e0b878', '#f4dfa8']); S['u_inkhot'] = im
+# a wooden key cap
+im = new(13, 14); D = ImageDraw.Draw(im); D.rectangle((0, 1, 12, 12), fill=rgb('#26150c')); D.rectangle((1, 0, 11, 13), fill=rgb('#26150c')); D.rectangle((1, 1, 11, 11), fill=rgb('#f2e3bd')); D.line((1, 11, 11, 11), fill=rgb('#b99a62')); D.line((1, 12, 11, 12), fill=rgb('#8a6434')); S['u_key'] = im
+HEART = ['..kkk...kkk..', '.kaabk.kbbbk.', 'kaaabbkbbbbck', 'kaabbbbbbbbck', 'kabbbbbbbbcck', 'kbbbbbbbbbcck', '.kbbbbbbbcck.', '..kbbbbbcck..', '...kbbbcck...', '....kbcck....', '.....kck.....', '......k......']
+HE = {'k': '#2b0d10', 'a': '#ff9d8c', 'b': '#dd3a35', 'c': '#9c1f2b'}; EM = {'k': '#2b0d10', 'a': '#4a2c1c', 'b': '#3d2315', 'c': '#331c10'}
+S['u_h2'] = art(HEART, HE); S['u_h0'] = art(HEART, EM); im = S['u_h0'].copy(); im.paste(S['u_h2'].crop((0, 0, 6, 12)), (0, 0)); D = ImageDraw.Draw(im)
+for y in range(3, 10): im.putpixel((6-(y % 2), y), rgb('#2b0d10'))
+S['u_h1'] = im
+im = new(19, 21); D = ImageDraw.Draw(im)
+pts = [(0, 1), (9, 0), (18, 1), (18, 11), (14, 17), (9, 20), (4, 17), (0, 11)]
+D.polygon(pts, fill=rgb('#1f2530')); D.polygon([(1, 2), (9, 1), (17, 2), (17, 11), (13, 16), (9, 19), (5, 16), (1, 11)], fill=rgb('#8d97a8')); D.polygon([(3, 4), (9, 3), (15, 4), (15, 10), (12, 15), (9, 17), (6, 15), (3, 10)], fill=rgb('#55617a')); D.line((1, 2, 9, 1), fill=rgb('#dfe5ee')); D.line((1, 2, 1, 11), fill=rgb('#c2cad8'))
+for x, y in ((2, 3), (16, 3), (9, 18)): im.putpixel((x, y), rgb('#ffe08a'))
+S['u_shield'] = im
+im = new(6, 12); D = ImageDraw.Draw(im)
+for y in (0, 6): D.rectangle((1, y, 4, y+4), outline=rgb('#39404e')); D.line((1, y, 1, y+4), fill=rgb('#8d97a8')); D.line((2, y+5, 3, y+5), fill=rgb('#5f6a7d')); D.line((2, y, 3, y), fill=rgb('#aab3c2'))
+S['u_chain'] = im
+im = new(9, 11); D = ImageDraw.Draw(im); D.ellipse((1, 0, 7, 6), fill=rgb('#c8322f'), outline=rgb('#4a1014')); D.rectangle((3, 1, 4, 2), fill=rgb('#ff9d8c')); D.line((4, 7, 4, 10), fill=rgb('#39404e')); S['u_pin'] = im
+PACK = ['.......kkkkkk.......', '......kLllllLk......', '.....kLkkkkkkLk.....', '..kkkkkkkkkkkkkkkk..', '.kmllllllllllllllmk.', 'kmllmmmmmmmmmmmmllmk', 'kmlmmmmmmmmmmmmmmlmk', 'kmmmmmmmmmmmmmmmmmmk', 'kdmmmmmmmmmmmmmmmmdk', 'kddmmmmmmyymmmmmmddk', '.kddddddkyykdddddkk.', '.kmkkkkkkyokkkkkkmk.', 'kkmmmmmmmkkmmmmmmmkk', 'kmkmmmmmmmmmmmmmmkmk', 'kmkmssssssssssssmkmk', 'kdkmsmmmmmmmmmmsmkdk', 'kdkmmmmmmmmmmmmmmkdk', 'kkkdmmmmmmmmmmmmdkkk', '..kddddddddddddddk..', '...kkkkkkkkkkkkkk...']
+S['u_pack'] = art(PACK, {'k': '#26150c', 'L': '#a8683a', 'l': '#b9783f', 'm': '#8f5329', 'd': '#67371b', 'y': '#ffe08a', 'o': '#d99a2b', 's': '#e3bd7c'}, 20)
+im = new(23, 23); D = ImageDraw.Draw(im); D.ellipse((0, 0, 22, 22), fill=rgb('#3d2708')); D.ellipse((1, 1, 21, 21), fill=rgb('#d99a2b')); D.arc((1, 1, 21, 21), 170, 290, fill=rgb('#ffe08a')); D.ellipse((3, 3, 19, 19), fill=rgb('#3d2708')); D.ellipse((4, 4, 18, 18), fill=rgb('#f2e3bd'))
+for x, y in ((11, 5), (11, 17), (5, 11), (17, 11)): im.putpixel((x, y), rgb('#8a6434'))
+S['u_dial'] = im
+# the window in which the sun and the moon pass: the middle is see-through
+im = new(56, 32); D = ImageDraw.Draw(im); D.ellipse((0, 0, 55, 55), fill=rgb('#26150c')); D.ellipse((1, 1, 54, 54), fill=rgb('#a86d35')); D.arc((1, 1, 54, 54), 185, 300, fill=rgb('#d9a260')); D.ellipse((3, 3, 52, 52), fill=rgb('#6b4020')); D.ellipse((4, 4, 51, 51), fill=rgb('#26150c')); D.ellipse((5, 5, 50, 50), fill=(0, 0, 0, 0)); im = im.crop((0, 0, 56, 32)); D = ImageDraw.Draw(im); D.rectangle((0, 28, 55, 31), fill=(0, 0, 0, 0))
+for a in (20, 55, 90, 125, 160):
+    x, y = 27.5+26*math.cos(math.radians(180+a)), 27.5+26*math.sin(math.radians(180+a)); im.putpixel((round(x), round(y)), rgb('#ffe08a'))
+S['u_sky'] = im
+S['u_arrow'] = art(['....kk', '..kkrk', 'kkrrrk', 'krrrrk', 'kkrrrk', '..kkrk', '....kk'], {'k': '#4a1014', 'r': '#c8322f'})
+S['u_boss'] = wood(54, 15, 17, False, ('#1f3f7a', '#2f62b4', '#3f7fd6', '#8fc4ff'), False)
+im = S['u_boss']; D = ImageDraw.Draw(im); D.rectangle((4, 4, 49, 10), fill=rgb('#1a0f12'))
 
 # ---------------------------------------------------------------- pack
 pos, x, y, rowh = {}, 0, 0, 0
