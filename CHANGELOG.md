@@ -12,6 +12,7 @@
 - The people in the houses have three quests each too. You cook, chop, paint and build for them, carry pies and pots to other people, answer riddles and see faraway places. Many prizes are furniture.
 - Seven more pieces of furniture: bread oven, bread rack, reading desk, tool table, painted pots, cauldron and mushroom lamp.
 - Cutting a tall pine leaves no branches in the air.
+- A camp never buries a treasure chest of the mine.
 - New worlds always have the flippers, and much more often a water cave with a way in from the surface.
 
 ## 1.2.1
