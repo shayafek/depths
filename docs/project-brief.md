@@ -56,3 +56,9 @@ Automatic tests covered chopping, crafting, digging, the boss, saving and dying.
 - `WATER` is block 60. Its amount is constant: `wake(c,r)` marks an opening and `waterStep` moves the highest water of the lake into it. Use `fluid(t)` where water and lava behave the same.
 - `addLakes` puts lakes in new worlds. Worlds saved before the lakes get them once when they are opened, only on ground where nobody has dug or built, and not near the player or the bed.
 - Fishing: `cast`, `rodStep`, `reel`; the table `CATCH` says what can be caught.
+
+## Axes, flowers and water caves
+- Blocks 61 to 71: seven flowers (`FLOWERS`), pink and gold leaves, the water crystal and its bricks. `isCrown` is true for all three colors of round treetops; their pictures are recolored from the green ones in `paintLeaves`.
+- Axes have `axe` and `speed` and are used only for wood. Pickaxes still cut wood at their old pace.
+- `addGarden` plants flowers and colors groups of trees, `addWaterCaves` digs the caves and keeps their places in `pools`. Older worlds get both once (`garden` in the save), only where the player placed nothing.
+- The hearts are one row to the left of the hotbar. In a narrow window (`.slim`) they move above it.

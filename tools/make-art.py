@@ -362,6 +362,47 @@ S['heart'] = art(['.k.k.', 'krkrk', 'krrrk', '.krk.', '..k..'], {'k': '#4a1014',
 S['bubble'] = art(['.bb.', 'bw.b', 'b..b', '.bb.'], {'b': '#bfe6fb', 'w': '#ffffff'})
 for k, o, y in (('a', '#ff9d3c', '#ffd98a'), ('b', '#5aa8f0', '#c4e4ff')):
     for i in range(2): S[f'fly{k}{i}'] = art([['oo.oo', 'oykyo', 'ookoo', '.o.o.'], ['.o.o.', '.oko.', '.yky.', '..k..']][i], {'o': o, 'y': y, 'k': '#2a1a2a'})
+# ---------------------------------------------------------------- axes, flowers and water caves
+AXE = ['.....kk.........', '....kHLkkkk.....', '...kHLLLwwk.....', '..kHLLLLwwk.....', '..kHLLLLwwk.....', '.kHLLLLDwwk.....', '.kHLLLDDwwk.....', '.kLLLDDkwwk.....', '..kkDDkkwwk.....', '....kk.kwwk.....', '.......kwwk.....', '.......kwwk.....', '.......kwwk.....', '.......kwwk.....', '.......kwwk.....', '........kk......']
+for i, c in enumerate((('#d8a468', '#b5793f', '#87552b'), ('#b9bccb', '#9a9eae', '#6b6f80'), ('#ffffff', '#e4ebf5', '#98a3b8'), ('#ffeb8a', '#ffcb2e', '#c98a10'), ('#d0fbff', '#68eefc', '#2fa9c9'), ('#ff9aa8', '#ff5068', '#b01c38'))):
+    S[f'axe{i+1}'] = art(AXE, {'k': '#181220', 'w': '#8a5b37', 'H': c[0], 'L': c[1], 'D': c[2]}, 16).transpose(Image.FLIP_LEFT_RIGHT)
+def bloom(head, pal, stem=9, leaf='#3f9a3a'):
+    """a flower on a 16 pixel high picture: a stem with two leaves and the petals written as text"""
+    im = new(); D = ImageDraw.Draw(im); w = max(map(len, head)); y = 15-stem-len(head)+1; D.line((8, y+len(head), 8, 15), fill=rgb(leaf)); px(im, '#67c552', (7, 13), (6, 12), (9, 12), (10, 11)); im.alpha_composite(art(head, pal), (8-w//2, y)); return im
+S['rose'] = bloom(['.rrr.', 'rdrrr', 'rrdrr', '.rdr.', '..g..'], {'r': '#f0384c', 'd': '#a81830', 'g': '#3f9a3a'}, 8)
+S['daisy'] = bloom(['.w.w.', 'wwyww', '.yoy.', 'wwyww', '.w.w.'], {'w': '#ffffff', 'y': '#ffd23e', 'o': '#e8982a'}, 6)
+S['tulip'] = bloom(['o.o.o', 'ooyoo', 'ooooo', '.ooo.'], {'o': '#ff9a2e', 'y': '#ffd98a'}, 8)
+S['bluebell'] = bloom(['..bb.', '.bbbb', 'bb.bl', 'bl.b.', 'b....'], {'b': '#5b6ff0', 'l': '#a9b6ff'}, 8)
+S['sunflower'] = bloom(['..y.y..', '.yyyyy.', 'yybbbyy', '.ybcby.', 'yybbbyy', '.yyyyy.', '..y.y..'], {'y': '#ffd02e', 'b': '#7a4a22', 'c': '#a5673a'}, 8)
+S['snowdrop'] = bloom(['.ll..', 'lwwl.', 'www..', 'w.w..'], {'w': '#ffffff', 'l': '#b7a6ff'}, 7, '#5f9a6a')
+S['desertrose'] = bloom(['p.p.p', 'ppmpp', '.pmp.', 'ppppp'], {'p': '#ff6fb5', 'm': '#ffe08a'}, 4, '#8a9a4a')
+FC = ['.r.w.o.b.', 'rrgwgogbb', 'grgggggbg', '.ggggggg.']; FP = {'r': '#f0384c', 'w': '#ffffff', 'o': '#ff9a2e', 'b': '#7b8cff', 'g': '#4faf45'}
+S['w_helm8'] = art(['...r.w.o......', '..rgwgogb.....', '..ggggggb.....'], FP, 14)
+im = new(); D = ImageDraw.Draw(im); D.ellipse((1, 4, 14, 12), fill=rgb('#3f9a3a')); D.ellipse((3, 6, 12, 10), fill=(0, 0, 0, 0))
+for x, y, c in ((3, 4, '#f0384c'), (7, 3, '#ffffff'), (11, 4, '#ff9a2e'), (13, 8, '#7b8cff'), (10, 11, '#ff6fb5'), (6, 11, '#ffd02e'), (2, 9, '#ffffff')): D.rectangle((x-1, y-1, x+1, y+1), fill=rgb(c)); px(im, '#ffe08a', (x, y))
+S['flowercrown'] = outline(im)
+im = new(); D = ImageDraw.Draw(im); D.line((8, 2, 4, 8), fill=rgb('#4f9a3a')); D.line((8, 2, 11, 8), fill=rgb('#4f9a3a')); D.ellipse((1, 7, 7, 13), fill=rgb('#d9233f')); D.ellipse((8, 8, 14, 14), fill=rgb('#d9233f')); px(im, '#ff9aa8', (3, 9), (10, 10)); D.polygon([(8, 2), (13, 1), (11, 4)], fill=rgb('#67c552')); S['cherry'] = outline(im)
+S['aqua'] = gems(recolor(old('deep0'), ['#1d3350', '#264563', '#305878', '#3b6a8b']), ('#e9fffb', '#5ff0dc', '#1ea8b4'), 1)
+S['i_aqua'] = recolor(old('i_diamond'), ['#0f5a6a', '#1ea8b4', '#5ff0dc', '#b6fff2', '#ffffff'], dark)
+S['aquabrick'] = bricks(('#3aa6b8', '#7fe0e0', '#24788c', '#174f62'), 9)
+S['flippers'] = outline(art(['', '', '..yyy....yyy...', '..yoy....yoy...', '..yyy....yyy...', '..yyyy...yyyy..', '..yoyyy..yoyyy.', '..yyoyy..yyoyy.', '..yyyoy..yyyoy.', '..ooooo..ooooo.', '', ''], {'y': '#ffc62e', 'o': '#d98a1c'}, 16))
+im = new(); D = ImageDraw.Draw(im); D.ellipse((1, 1, 14, 13), fill=rgb('#d99a2b')); D.arc((2, 2, 13, 12), 180, 300, fill=rgb('#ffe08a')); D.rectangle((3, 12, 12, 14), fill=rgb('#a8690f')); D.ellipse((5, 4, 13, 11), fill=rgb('#5d4a1c')); D.ellipse((6, 5, 12, 10), fill=rgb('#8fdcf5')); px(im, '#ffffff', (7, 6), (8, 6), (7, 7)); px(im, '#ffe08a', (3, 13), (7, 13), (11, 13)); S['divehelm'] = outline(im)
+S['w_helm7'] = art(['...bcccc......', '..bccccccd....', '..bcckkkkd....', '..bcckwakk....', '..bcckaakk....', '..bcckkkkd....', '..bbbccccd....', '..aaaaaaaa....'], {'a': '#a8690f', 'b': '#c98a1c', 'c': '#e8ad38', 'd': '#ffe08a', 'k': '#5d4a1c', 'w': '#ffffff'}, 14)
+for x, y in ((6, 4), (7, 4), (7, 3)): S['w_helm7'].putpixel((x, y), (143, 220, 245, 255))
+# plants that grow under water: they are only a decoration
+for i in range(2):
+    im = new()
+    for x, h, c in ((4, 9, '#2f9a5f'), (8, 13, '#3fb870'), (11, 7, '#2f9a5f')):
+        for k in range(h): d = round(math.sin(k*.7+i*2+x)*1.1); px(im, c, (x+d, 15-k), (x+d+1, 15-k)); k % 3 or px(im, '#7fe0a0', (x+d, 15-k))
+    S[f'weed{i}'] = im
+CORAL = ['..c...c....c....', '.cc.c.cc..cc.c..', '..ccc..c..c.cc..', '...cc..cc.ccc...', '....ccccccc.....', '......ccc.......', '......cc........', '.....cccc.......']
+for k, c, l in (('a', '#ff6f8f', '#ffc0cc'), ('b', '#ff9f4a', '#ffdca0'), ('c', '#b07cff', '#e0c8ff')):
+    im = new(); q = art(CORAL, {'c': c}, 16); im.alpha_composite(q, (0, 8))
+    for x in range(16):
+        for y in range(16):
+            if im.getpixel((x, y))[3] and (y == 0 or not im.getpixel((x, y-1))[3]): im.putpixel((x, y), rgb(l))
+    S['coral'+k] = im
+for i in range(2): S[f'fishd{i}'] = fish(('#4fe0e8', '#e9fffb', '#1e8fb4'), 0, i)
 # ---------------------------------------------------------------- HUD: wood, leather, paper and brass, drawn at a third of their size on the screen
 WO = dict(k=rgb('#26150c'), d=rgb('#5a3519'), m=rgb('#855226'), l=rgb('#a86d35'), h=rgb('#c98d4c'), n=rgb('#3d2310'))
 def wood(w, h, seed, nails=True, tone=0, rough=True):

@@ -11,6 +11,11 @@
 - Underground, blocks of the same material stand behind you in place of the painted cave.
 - An item that has just landed in the chosen slot stays in your hand when you press its number.
 - Worlds from earlier versions get lakes too, where nothing was dug or built.
+- The hearts are now one row at the bottom, beside the hotbar.
+- Axes of every material. They cut wood much faster than a pickaxe.
+- Seven kinds of flowers to pick and plant, and groups of pink and golden trees. Pink trees drop cherries.
+- Water caves: big halls with a lake, glowing water crystals, fish and sunken treasure. One or two have a way in from the surface.
+- New things to wear: a flower crown, a diving helmet and flippers.
 
 ## 1.1.0
 - New worlds are twice as wide, with snow, a desert and lava caves, old mines, hidden rooms and treasure chests with rare items.
