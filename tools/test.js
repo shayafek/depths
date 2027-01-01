@@ -46,6 +46,10 @@ const out=await p.evaluate(async()=>{const res=[],ok=(n,v,x='')=>res.push((v?'ok
  ok('sword hits up close',hit('sword6',.6));ok('sword misses from 1.6 blocks',!hit('sword6',1.6));ok('hand hits up close',hit(null,.3));ok('hand misses from a block away',!hit(null,1));}
  // empty hands
  sel=3;pick(3);ok('same number again empties the hands',sel===-1);render();drawBar();pick(3);ok('the number takes it back',sel===3);pick(4);ok('another number switches',sel===4);pick(4);save();load();ok('empty hands survive saving',sel===-1,sel);sel=0;
+ // the wall behind
+ {newGame('normal');let wrong=0,none=0;for(let i=0;i<W*H;i++){if(wall[i]&&wall[i]<BACK)none++;if(GROUND.includes(tile[i])&&wall[i]>=BACK&&wall[i]!==BACK+tile[i]&&![OLDBRICK,ICEBRICK,SANDBRICK,FIREBRICK].includes(wall[i]-BACK))wrong++}ok('every back wall has a material',!none,none);ok('ground has its own material behind it',!wrong,wrong);
+ const c=W>>1,r=surf[c]+2,i=r*W+c;tile[i]=DIRT;wall[i]=1;backWalls();breakTile(c,r);ok('digging dirt shows dirt behind',at(c,r)===AIR&&wall[i]===BACK+DIRT);use('pick6',c,r,1);ok('the wall behind can not be mined',wall[i]===BACK+DIRT);const w0=rle(wall);save();load();begin();ok('back walls survive saving',rle(wall)===w0);
+ tile[i]=STONE;wall.forEach((w,j)=>{if(w)wall[j]=1});save();load();begin();ok('an older save gets back walls',wall[i]===BACK+STONE&&!wall.some(w=>w&&w<BACK))}
  // old saves: a narrow world without areas
  setSize(320);zone=null;tile.fill(STONE);surf.fill(20);for(let i=0;i<20*320;i++)tile[i]=AIR;const old={t:rle(tile),w:rle(wall),s:[...surf],inv:Array(36).fill(0),armor:'armor2',sel:0,made:{log:1},time:.2,diff:'easy',crowned:false,deaths:0,p:[800,200,90]};newGame('normal');state='title';localStorage.setItem(KEY,JSON.stringify(old));ok('an old save opens',load());begin();step(1);render();ok('old save keeps its size and gear',W===320&&armor==='armor2'&&!gear.head&&biome(5)==='green');save();ok('old save saves again',load()&&W===320);
  return res});
