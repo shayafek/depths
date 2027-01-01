@@ -272,6 +272,96 @@ for i in range(2):
     S[f'im{i+1}'] = outline(im)
 im = new(8, 8); D = ImageDraw.Draw(im); D.ellipse((0, 0, 7, 7), fill=rgb('#ff5a1a')); D.ellipse((2, 2, 5, 5), fill=rgb('#fff3a0')); S['fireball'] = im
 im = new(8, 8); D = ImageDraw.Draw(im); D.polygon([(0, 4), (4, 1), (7, 4), (4, 7)], fill=rgb('#6fe3ff')); D.rectangle((3, 3, 5, 4), fill=rgb('#ffffff')); S['icebolt'] = im
+# ---------------------------------------------------------------- animals, fish and fishing. All of them look to the right
+def px(im, c, *pts):
+    for x, y in pts:
+        if 0 <= x < im.width and 0 <= y < im.height: im.putpixel((x, y), rgb(c))
+def rect(D, c, *r): D.rectangle(r, fill=rgb(c))
+def legs(im, xs, top, n, far, near, hoof, frame, w=2):
+    """four legs: the far pair is darker, and frames 1 and 2 swing them to opposite sides"""
+    D = ImageDraw.Draw(im); q = {0: (0, 0), 1: (1, -1), 2: (-1, 1)}[frame]
+    for i, x in enumerate(xs):
+        x += q[i % 2] if i < 2 else -q[i % 2]; c = far if i % 2 else near; lift = 1 if frame and (i+frame) % 2 else 0
+        rect(D, c, x, top, x+w-1, top+n-1-lift); rect(D, hoof, x, top+n-1-lift, x+w-1, top+n-1-lift)
+def cow(frame, graze=False):
+    im = new(29, 20); D = ImageDraw.Draw(im); legs(im, (4, 7, 15, 18), 13, 6, '#b9a999', '#efe6da', '#4a3a34', frame)
+    D.rounded_rectangle((3, 5, 20, 14), 2, fill=rgb('#efe6da')); rect(D, '#cfc0b0', 4, 13, 19, 14); rect(D, '#fffaf0', 5, 5, 18, 5)
+    for p in ([(3, 6), (8, 5), (9, 9), (6, 11), (3, 10)], [(12, 5), (17, 5), (18, 8), (15, 10), (12, 8)], [(9, 12), (13, 12), (12, 14), (9, 14)]): D.polygon(p, fill=rgb('#7a4a2c'))
+    px(im, '#945c38', (4, 6), (5, 6), (6, 6), (13, 6), (14, 6), (15, 6)); rect(D, '#e79a95', 8, 15, 11, 15)
+    D.line((2, 6, 1, 12), fill=rgb('#cfc0b0')); px(im, '#5a3520', (1, 13), (1, 12))
+    y = 7 if graze else 0; x = 1 if graze else 0
+    D.polygon([(17, 6), (21, 3+y), (22, 9+y//2), (18, 11)], fill=rgb('#7a4a2c'))
+    D.rounded_rectangle((19+x, 3+y, 25+x, 9+y), 1, fill=rgb('#7a4a2c')); rect(D, '#efe6da', 22+x, 3+y, 23+x, 6+y); rect(D, '#f0b3a6', 23+x, 7+y, 26+x, 9+y); px(im, '#a8605a', (25+x, 8+y)); px(im, '#1b1226', (22+x, 5+y)); px(im, '#945c38', (20+x, 3+y), (21+x, 3+y))
+    px(im, '#5a3520', (18+x, 4+y), (17+x, 4+y), (18+x, 5+y)); px(im, '#f2e3bd', (20+x, 2+y), (20+x, 1+y), (23+x, 2+y), (24+x, 1+y))
+    return outline(im)
+def deer(frame, graze=False, cols=('#b5733c', '#cf8f54', '#8a5229')):
+    b, l, d = cols; im = new(28, 27); D = ImageDraw.Draw(im); legs(im, (4, 8, 14, 18), 17, 9, d, b, '#33221a', frame)
+    D.rounded_rectangle((4, 10, 19, 17), 2, fill=rgb(b)); rect(D, l, 6, 10, 17, 11); rect(D, '#ead2ac', 7, 17, 15, 17); px(im, '#f6e6c8', (7, 12), (10, 13), (13, 12), (8, 14), (15, 13)); rect(D, '#fff6e2', 3, 10, 4, 12); px(im, d, (3, 9), (4, 9))
+    if graze:
+        D.polygon([(16, 11), (19, 10), (23, 18), (21, 19)], fill=rgb(b)); rect(D, b, 20, 18, 24, 21); rect(D, l, 20, 18, 22, 18); rect(D, '#ead2ac', 24, 20, 25, 21); px(im, '#1b1226', (22, 19), (26, 21)); px(im, d, (19, 17), (18, 17)); D.line((21, 17, 25, 14), fill=rgb('#e6d3a8')); px(im, '#e6d3a8', (23, 14), (24, 13), (26, 15))
+    else:
+        D.polygon([(15, 12), (18, 6), (21, 7), (19, 14)], fill=rgb(b)); rect(D, '#ead2ac', 19, 10, 19, 12); rect(D, b, 18, 5, 23, 8); rect(D, l, 18, 5, 21, 5); rect(D, '#ead2ac', 22, 7, 24, 8); px(im, '#1b1226', (21, 6), (25, 7)); px(im, d, (17, 5), (16, 4))
+        for a in ((19, 4, 18, 1), (18, 2, 16, 1), (21, 4, 23, 1), (22, 2, 25, 2)): D.line(a, fill=rgb('#e6d3a8'))
+    return outline(im)
+def rabbit(hop, c=('#a88763', '#c7a67e', '#7d6045')):
+    b, l, d = c; im = new(15, 14); D = ImageDraw.Draw(im); y = 0 if hop else 1
+    D.ellipse((2, 5+y, 9, 11+y), fill=rgb(b)); rect(D, l, 4, 5+y, 7, 6+y); D.ellipse((8, 3+y, 12, 8+y), fill=rgb(b)); px(im, l, (9, 3+y), (10, 3+y)); px(im, '#1b1226', (11, 5+y)); px(im, '#e79a95', (12, 6+y)); px(im, '#ffffff', (1, 8+y), (2, 7+y), (1, 7+y), (2, 8+y))
+    if hop: D.line((9, 3, 6, 1), fill=rgb(b)); D.line((10, 2, 7, 1), fill=rgb('#e0a79a')); rect(D, d, 1, 11, 3, 11); rect(D, d, 9, 10, 11, 10)
+    else: rect(D, b, 9, 1, 9, 4); rect(D, '#e0a79a', 10, 2, 10, 4); rect(D, d, 4, 12, 8, 12); rect(D, d, 9, 11, 10, 12)
+    return outline(im)
+def cat(frame, sit=False, c=('#e08a3c', '#f4b067', '#b5622a')):
+    b, l, d = c; im = new(19, 15); D = ImageDraw.Draw(im)
+    if sit:
+        D.ellipse((4, 6, 11, 13), fill=rgb(b)); rect(D, b, 8, 7, 11, 13); rect(D, l, 10, 8, 11, 12); rect(D, '#fff6e2', 9, 13, 12, 13); D.line((2, 13, 6, 13), fill=rgb(b)); px(im, d, (1, 12), (6, 7), (5, 9), (6, 9), (5, 11)); x, y = 0, 1
+    else:
+        legs(im, (4, 6, 10, 12), 10, 4, d, b, '#fff6e2', frame, 1); D.rounded_rectangle((3, 6, 13, 10), 1, fill=rgb(b)); rect(D, l, 5, 6, 10, 6); rect(D, '#fff6e2', 6, 10, 10, 10); px(im, d, (5, 7), (7, 7), (9, 7), (5, 8), (7, 8), (9, 8)); D.line((2, 7, 1, 2), fill=rgb(b)); px(im, d, (1, 2), (1, 4)); px(im, b, (2, 1)); x, y = 3, 1
+    D.rounded_rectangle((8+x, 2+y, 13+x, 7+y), 1, fill=rgb(b)); px(im, b, (8+x, 1+y), (13+x, 1+y)); px(im, '#f0b3a6', (9+x, 2+y), (12+x, 2+y)); px(im, d, (10+x, 2+y), (11+x, 2+y)); rect(D, '#fff6e2', 10+x, 6+y, 13+x, 7+y); px(im, '#2c6b3a', (10+x, 4+y), (13+x, 4+y)); px(im, '#e0726a', (12+x, 5+y))
+    return outline(im)
+def dog(frame, sit=False, c=('#c58b4f', '#dfae74', '#94602f')):
+    b, l, d = c; im = new(23, 18); D = ImageDraw.Draw(im)
+    if sit:
+        D.polygon([(4, 15), (5, 10), (10, 5), (14, 6), (14, 15)], fill=rgb(b)); rect(D, '#fff2dc', 12, 9, 14, 13); rect(D, '#fff2dc', 12, 15, 15, 15); rect(D, d, 4, 15, 8, 15); D.line((3, 15, 1, 12), fill=rgb(b)); x, y = -2, 1
+    else:
+        legs(im, (4, 6, 12, 14), 12, 5, d, b, '#fff2dc', frame); D.rounded_rectangle((3, 7, 16, 12), 1, fill=rgb(b)); rect(D, l, 5, 7, 13, 7); rect(D, '#fff2dc', 7, 12, 12, 12); D.polygon([(5, 7), (10, 7), (10, 10), (6, 10)], fill=rgb(d)); D.line((3, 7, 1, 3), fill=rgb(b)); px(im, '#fff2dc', (1, 3), (1, 2)); x, y = 0, 1
+    D.rounded_rectangle((13+x, 2+y, 18+x, 8+y), 1, fill=rgb(b)); rect(D, l, 14+x, 2+y, 16+x, 2+y); rect(D, '#fff2dc', 17+x, 5+y, 20+x, 7+y); px(im, '#1b1226', (20+x, 5+y), (17+x, 4+y)); rect(D, d, 12+x, 2+y, 13+x, 6+y); px(im, '#e0605a', (19+x, 8+y))
+    return outline(im)
+GREYC = ('#8b8f9c', '#b4b8c4', '#5f6372'); BLACKC = ('#3c3a4a', '#56546a', '#23212f')
+for i in range(3):
+    S[f'cow{i}'] = cow(i); S[f'deer{i}'] = deer(i); S[f'deers{i}'] = deer(i, cols=('#a79c94', '#cfc7c0', '#756a64'))
+    S[f'cata{i}'] = cat(i); S[f'catb{i}'] = cat(i, c=GREYC); S[f'catc{i}'] = cat(i, c=BLACKC); S[f'doga{i}'] = dog(i); S[f'dogb{i}'] = dog(i, c=('#7a5038', '#9c6c4e', '#4c3022')); S[f'dogc{i}'] = dog(i, c=('#e9e2d6', '#fffaf0', '#8c8078'))
+S['cow3'] = cow(0, True); S['deer3'] = deer(0, True); S['deers3'] = deer(0, True, ('#a79c94', '#cfc7c0', '#756a64'))
+for k, c in (('a', ('#e08a3c', '#f4b067', '#b5622a')), ('b', GREYC), ('c', BLACKC)): S[f'cat{k}3'] = cat(0, True, c)
+for k, c in (('a', ('#c58b4f', '#dfae74', '#94602f')), ('b', ('#7a5038', '#9c6c4e', '#4c3022')), ('c', ('#e9e2d6', '#fffaf0', '#8c8078'))): S[f'dog{k}3'] = dog(0, True, c)
+for k, c in (('a', ('#a88763', '#c7a67e', '#7d6045')), ('b', ('#e4ecf4', '#ffffff', '#b9c6d6')), ('c', ('#d9b577', '#ecd09a', '#ab8446'))):
+    for i in range(2): S[f'rab{k}{i}'] = rabbit(i, c)
+def fish(c, big=0, flip=0):
+    b, l, d = c; im = new(13+big, 8); D = ImageDraw.Draw(im); D.ellipse((3, 1, 11+big, 6), fill=rgb(b)); rect(D, l, 5, 5, 9+big, 5); rect(D, d, 5, 1, 8+big, 1); t = 1 if flip else 0
+    D.polygon([(4, 4), (1, 1+t), (1, 6-t)], fill=rgb(d)); px(im, '#1b1226', (9+big, 3)); px(im, d, (7, 3), (6, 4))
+    return outline(im)
+FISH = (('#e07f4a', '#ffd9a0', '#b4502c'), ('#6fa8c9', '#dff0f6', '#3f7496'), ('#8aa65a', '#e6edb4', '#587338'))
+for k, c in zip('abc', FISH):
+    for i in range(2): S[f'fish{k}{i}'] = fish(c, 1 if k == 'b' else 0, i)
+def bigfish(c):
+    b, l, d = c; im = new(); D = ImageDraw.Draw(im); D.ellipse((4, 4, 14, 11), fill=rgb(b)); rect(D, l, 6, 9, 12, 10); rect(D, d, 7, 4, 11, 5); D.polygon([(5, 8), (1, 4), (1, 11)], fill=rgb(d)); px(im, '#1b1226', (12, 7)); px(im, d, (9, 7), (8, 8), (9, 9)); px(im, '#ffffff', (12, 6)); return outline(im)
+S['fish'] = bigfish(FISH[1]); S['cookedfish'] = bigfish(('#c9853f', '#eebb72', '#8a5226'))
+def steak(c, fat, mark):
+    im = new(); D = ImageDraw.Draw(im); D.polygon([(2, 7), (5, 3), (11, 3), (14, 7), (12, 12), (6, 13), (3, 11)], fill=rgb(fat)); D.polygon([(4, 7), (6, 5), (11, 5), (12, 8), (11, 11), (6, 11)], fill=rgb(c)); rect(D, fat, 7, 7, 8, 8)
+    for x in mark: D.line((x, 6, x-2, 10), fill=rgb('#54290f'))
+    return outline(im)
+S['meat'] = steak('#d2453f', '#f3c3b4', ()); S['steak'] = steak('#8f4f27', '#c68a50', (7, 10, 12))
+S['feast'] = bowl('#a8572c', '#e8b04a'); im = new(); D = ImageDraw.Draw(im); D.polygon([(2, 3), (6, 4), (9, 2), (13, 4), (12, 8), (14, 12), (9, 11), (6, 14), (3, 12), (4, 8)], fill=rgb('#a5673a')); D.line((6, 6, 10, 6), fill=rgb('#c98a55')); D.line((5, 10, 9, 9), fill=rgb('#7d4a26')); S['leather'] = outline(im)
+S['boots1'] = recolor(old('ironbar') if 'boots2' not in S else S['boots2'], ['#5a3520', '#7d4a26', '#a5673a', '#c98a55'], dark)
+im = new(); D = ImageDraw.Draw(im); D.line((2, 14, 12, 3), fill=rgb('#8a5a34')); D.line((3, 14, 13, 3), fill=rgb('#b57d48')); rect(D, '#5b3a22', 2, 12, 4, 14); px(im, '#aab3c2', (5, 11), (6, 11), (6, 12)); im = outline(im); D = ImageDraw.Draw(im); D.line((14, 3, 14, 11), fill=rgb('#dfe8f0')); px(im, '#c8322f', (14, 12)); px(im, '#ffffff', (14, 13)); S['rod'] = im
+def bucket(water):
+    im = new(); D = ImageDraw.Draw(im); D.arc((3, 0, 12, 10), 180, 360, fill=rgb('#6b7690')); D.polygon([(2, 5), (13, 5), (11, 14), (4, 14)], fill=rgb('#8d97a8')); D.line((4, 7, 5, 13), fill=rgb('#c2cad8')); D.line((11, 7, 10, 13), fill=rgb('#5f6a7d')); rect(D, '#4aa3e0' if water else '#3a4358', 3, 5, 12, 6)
+    if water: px(im, '#c9eefc', (4, 5), (5, 5), (9, 5))
+    return outline(im)
+S['bucket'] = bucket(0); S['waterbucket'] = bucket(1)
+S['bobber'] = art(['.kk..', 'krrk.', 'krrk.', 'kwwk.', '.kk..'], {'k': '#26150c', 'r': '#d9303e', 'w': '#fff6e2'})
+S['heart'] = art(['.k.k.', 'krkrk', 'krrrk', '.krk.', '..k..'], {'k': '#4a1014', 'r': '#ff5468'})
+S['bubble'] = art(['.bb.', 'bw.b', 'b..b', '.bb.'], {'b': '#bfe6fb', 'w': '#ffffff'})
+for k, o, y in (('a', '#ff9d3c', '#ffd98a'), ('b', '#5aa8f0', '#c4e4ff')):
+    for i in range(2): S[f'fly{k}{i}'] = art([['oo.oo', 'oykyo', 'ookoo', '.o.o.'], ['.o.o.', '.oko.', '.yky.', '..k..']][i], {'o': o, 'y': y, 'k': '#2a1a2a'})
 # ---------------------------------------------------------------- HUD: wood, leather, paper and brass, drawn at a third of their size on the screen
 WO = dict(k=rgb('#26150c'), d=rgb('#5a3519'), m=rgb('#855226'), l=rgb('#a86d35'), h=rgb('#c98d4c'), n=rgb('#3d2310'))
 def wood(w, h, seed, nails=True, tone=0, rough=True):

@@ -50,3 +50,9 @@ Automatic tests covered chopping, crafting, digging, the boss, saving and dying.
 - `reach(c,r)` is the one rule for mining and building: 4.3 blocks away at most, and not behind other blocks (`open2`).
 - `sel` is -1 when the hands are empty. Pressing the number of the chosen place again empties them.
 - Items in the bag can be dragged, or picked up with a click and put down with another.
+
+## Animals, lakes and fishing
+- Animals are in `animals`, with their own table (`ZOO`), spawner (`herd`, `stock`) and limit. They are not in `mobs`, so they never count as monsters. Cats and dogs cannot be hurt, give no food, and are saved once they are tame (`pets`).
+- `WATER` is block 60. Its amount is constant: `wake(c,r)` marks an opening and `waterStep` moves the highest water of the lake into it. Use `fluid(t)` where water and lava behave the same.
+- `addLakes` puts lakes in new worlds. Worlds saved before the lakes get them once when they are opened, only on ground where nobody has dug or built, and not near the player or the bed.
+- Fishing: `cast`, `rodStep`, `reel`; the table `CATCH` says what can be caught.
