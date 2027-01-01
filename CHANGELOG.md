@@ -1,6 +1,6 @@
 # Changelog
 
-## Next (not released)
+## 1.2.1
 - The crafting list starts with what you can make now, then what you have the materials for, then the rest.
 - New door that fills its place, and it swings when it opens and closes.
 - Cows, deer and rabbits have less health, so they can be hunted by hand.
