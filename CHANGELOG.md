@@ -1,6 +1,6 @@
 # Changelog
 
-## Next (2.0.0, not released)
+## 2.0.0
 - Six people live in the world: Nora, Otto, Mila, Frida, Sami and Pip. Each has a camp and three quests, with prizes such as the grappling hook, the cloud boots and the fire staff.
 - People offer quests from the first minute. Nora lives beside your house, and a yellow arrow leads to her.
 - At the top of a ladder you can climb over an edge that is one block higher.
