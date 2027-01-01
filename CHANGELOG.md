@@ -1,5 +1,9 @@
 # Changelog
 
+## Next (not released)
+- Far fewer monsters on every difficulty, above all by day. Days are safe until the tutorial is done, and monsters left from the night go away in the morning.
+- The Jelly King brings fewer helpers. Slimes drop a little more gel.
+
 ## 1.1.0
 - New worlds are twice as wide, with snow, a desert and lava caves, old mines, hidden rooms and treasure chests with rare items.
 - About 60 new items: helmets, boots, charms, furniture, food, potions and building blocks, and new monsters in each area.

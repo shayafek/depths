@@ -140,7 +140,7 @@ REC.push(['campfire',1,{log:3,coal:2}],['chest',1,{planks:8},'w'],['door',1,{pla
 const TABS=[['all','All'],['tool','Tools'],['wear','Armor'],['home','Home'],['build','Blocks'],['food','Food'],['mat','Materials']];
 const HOME=['workbench','furnace','anvil','campfire','chest','door','bed','torch','lantern','lamp','shelf','painting','carpet','pot','pad','fence','ladder'];
 const tabOf=k=>{const i=I[k];return i.pick||i.sword||i.bow||i.use||k==='arrow'||k==='tnt'||k==='summon'?'tool':i.armor||i.slot?'wear':i.heal||i.buff?'food':HOME.includes(k)?'home':i.place?'build':'mat'};
-const DIFF={easy:{n:'Easy',d:.7,h:.8,fall:.5},normal:{n:'Normal',d:1,h:1,fall:1},hard:{n:'Hard',d:1.3,h:1.4,fall:1}};
+const DIFF={easy:{n:'Easy',d:.7,h:.8,fall:.5,more:0},normal:{n:'Normal',d:1,h:1,fall:1,more:0},hard:{n:'Hard',d:1.3,h:1.4,fall:1,more:1}};
 // the tutorial: [what was done, what to do, praise]. Quests start only when all of it is done
 const TUT=[['log','Walk to a tree with A and D. Hold the mouse on its trunk to chop it','Nice, you chopped a tree!'],['planks','Press E or Tab to open your inventory. On the right, click Planks to turn your logs into planks','Good! Planks are used in almost everything'],['workbench','Make a workbench from 10 planks. Short on wood? Chop another tree','You made a workbench!'],['bench','Close the inventory, pick the workbench with the number keys and click the ground next to you','Great place for it!'],['pick1','Stand next to the workbench, press E and make a wooden pickaxe','Your first pickaxe! Now you can mine stone'],['stone','Hold the pickaxe and dig down in steps, like stairs, until you reach grey stone. Mine it','You found stone!'],['pick2','Collect 14 stone and make a stone pickaxe at the workbench','Stone tools are much faster!'],['sword2','Make a stone sword too. It needs 12 stone and 3 planks','Well done! Here is a gift: wooden armor and torches'],['worn','Press Tab to open your inventory, hold Shift and click the wooden armor to put it on','You are ready! Your first quest is waiting']];
 const QUEST=[['treasure','Find the old mine near your starting point and open a treasure chest'],['furnace','Find coal and craft a furnace'],['ironbar','Smelt 2 iron ore at the furnace'],['anvil','Craft an anvil at the workbench'],['pick3','Craft an iron pickaxe. It can break deep stone!'],['goldbar','Go down to the deep stone and smelt some gold'],['pick4','Craft a gold pickaxe so you can mine diamonds'],['summon','Craft the Jelly Crown at the anvil'],['king','Return to the surface and summon the Jelly King'],['ruby','The king is beaten! Now find rubies down by the lava'],['sword6','Craft the strongest weapon: the ruby sword']];
@@ -368,7 +368,14 @@ function respawn(){$('#dead').hidden=true;state='play';mobs=[];shots=[];boss=nul
 const KIND={slime:{hp:22,d:9,w:18,h:12,a:'sl0'},purple:{hp:45,d:16,w:18,h:12,a:'sl1'},red:{hp:80,d:24,w:18,h:12,a:'sl2'},bat:{hp:18,d:10,w:10,h:7,a:'bat'},zombie:{hp:50,d:18,w:9,h:21,a:'zo'},skeleton:{hp:75,d:24,w:9,h:21,a:'sk'}};
 const night=()=>{const t=time;return clamp(t<.5?0:t<.6?(t-.5)*10:t<.9?1:(1-t)*10,0,1)};
 function addMob(k,x,y){const q=KIND[k],hp=Math.round(q.hp*DIFF[diff].h);mobs.push({k,x,y,w:q.w,h:q.h,vx:0,vy:0,hp,max:hp,d:q.d,t:rnd(0,1),face:1,flash:0,ground:false,walk:0,step:0})}
-function spawn(){if(mobs.length>=9)return;const pc=Math.floor(P.x/T),pr=Math.floor(P.y/T),vw=Math.ceil(VW/T/2)+2,under=pr>surf[clamp(pc,0,W-1)]+8;
+// how many monsters may be near the player. Animals (calm) do not count
+const LIMIT={day:1,night:3,cave:3,deep:4},foes=()=>mobs.filter(m=>!m.calm&&!m.king).length;
+const isUnder=()=>P.y/T>surf[clamp(Math.floor(P.x/T),0,W-1)]+8,where=()=>P.y/T>L1?'deep':isUnder()?'cave':night()>.5?'night':'day';
+// days are safe until the tutorial is done
+const limit=()=>where()==='day'&&TUT.some(([k])=>!made[k])?0:LIMIT[where()]+DIFF[diff].more;
+// too many: those out of sight leave, the furthest first. By day the sun drives off the ones in sight too
+function thinOut(){const sun=where()==='day';let n=foes()-limit();if(n<=0)return;for(const m of mobs.filter(m=>!m.calm&&!m.king).sort((a,b)=>Math.abs(b.x-P.x)-Math.abs(a.x-P.x))){if(n<=0)break;const away=Math.abs(m.x-P.x)>VW/2+20;if(!away&&!sun)break;if(!away)puff(m.x+m.w/2,m.y+m.h/2,['#fff3b0','#ffd23e','#9a9eae'],12);m.dead=true;n--}}
+function spawn(){if(boss)return;thinOut();if(foes()>=limit())return;const pc=Math.floor(P.x/T),pr=Math.floor(P.y/T),vw=Math.ceil(VW/T/2)+2,under=isUnder();
  for(let i=0;i<14;i++){const c=clamp(pc+(Math.random()<.5?-1:1)*ri(under?9:vw,vw+9),2,W-3);let r=under?pr+ri(-9,9):surf[c]-1;if(r<3||r>H-5||solid(c,r)||at(c,r)===LAVA)continue;
   if(!under){const n=night();if(solid(c,r-1))continue;const k2=surfaceMob(c,n);if(k2!==null){if(k2)addMob(k2,c*T,(r+1)*T-KIND[k2].h-1);return}if(n>.6)addMob(Math.random()<.65?'zombie':Math.random()<.5?'purple':'slime',c*T,(r-1)*T);else if(Math.random()<.4)addMob('slime',c*T,(r-.2)*T);return}
   if(light[r*W+c]>.35||solid(c,r-1))continue;const q=Math.random();let k=r<L1?(q<.4?'bat':q<.75?'purple':'zombie'):r<L2?(q<.3?'bat':q<.55?'purple':'skeleton'):(q<.55?'red':'skeleton');k=caveMob(k,c,r);if(k!=='bat'&&k!=='imp'){while(r<H-4&&!solid(c,r+1))r++;if(at(c,r)===LAVA)continue}addMob(k,c*T,(r+1)*T-KIND[k].h-1);return}}
@@ -376,7 +383,7 @@ function hitMob(m,d,dir){if(m.hurtT>0)return;m.hurtT=.18;d=Math.round(d*rnd(.88,
 function kill(m){m.dead=true;const x=m.x+m.w/2,y=m.y+m.h/2;puff(x,y,m.king?['#59a6ff','#ffd23e']:{slime:['#5fd06a'],purple:['#b06ff0'],red:['#ff6a3d'],bat:['#6a5592'],zombie:['#6fae5a','#5a5470'],skeleton:['#e8e6da']}[m.k]||KIND[m.k].c,m.king?60:14,m.king?160:80);
  if(m.king){boss=null;crowned=true;achieve('king');play('win');toast('You beat the Jelly King!','gold');for(let i=0;i<6;i++)drop('goldbar',2,x+i*6-18,y);drop('diamond',8,x,y);drop('potion',3,x,y);save();return}
  for(const[k,p,a,b]of KIND[m.k].loot||[])if(Math.random()<p)drop(k,ri(a,b),x,y);
- if(/slime|purple|red/.test(m.k))drop('gel',m.k==='red'?3:ri(1,2),x,y);if(m.k==='zombie'&&Math.random()<.35)drop('apple',1,x,y);if(m.k==='skeleton')drop(Math.random()<.5?'arrow':'coal',ri(2,4),x,y)}
+ if(/slime|purple|red/.test(m.k))drop('gel',m.k==='red'?4:ri(2,3),x,y);if(m.k==='zombie'&&Math.random()<.35)drop('apple',1,x,y);if(m.k==='skeleton')drop(Math.random()<.5?'arrow':'coal',ri(2,4),x,y)}
 const KING={hp:1000,d:22};
 // the king breaks what was built above the ground, and digs toward a player who hides close under it
 function smash(c,r){const t=at(c,r),b=B[t];if(!b.solid||t===BEDROCK||r<0)return;pop(c,r);puff(c*T+8,r*T+8,COL[t]||['#aaa','#777'],6);for(const[a,q]of[[0,-1],[1,0],[-1,0],[0,1]]){const u=at(c+a,r+q);if((u===TORCH||u===LANTERN)&&!support(c+a,r+q)){set(c+a,r+q,AIR);drop(B[u].drop,1,(c+a)*T+8,(r+q)*T+8)}}}
@@ -392,7 +399,7 @@ function mobStep(m,dt){if(m.slow>0){m.slow-=dt;dt*=.45}m.t+=dt;m.flash-=dt;m.hur
  else{const g=m.ground;m.vy=Math.min(m.vy+(m.king?620:700)*dt,m.king?420:330);move(m,dt);
   if(m.king&&m.ground&&!g){shake=7;play('break',1);puff(m.x+31,m.y+42,['#59a6ff','#8a5a3a'],14);kingSmash(m,true)}else if(m.king&&m.hitX)kingSmash(m)
   if(m.ground){m.vx*=.8;const rage=m.king?m.hp/m.max:1;if(m.t>(m.king?.45+rage*.7:1.1)){m.t=m.king?0:rnd(-.3,.4);if(m.king&&Math.abs(dx)>420){m.x=P.x-31;m.y=P.y-220;m.vx=0}else{m.vy=-(m.king?rnd(270,380):rnd(190,270));m.vx=dir*(m.king?rnd(90,170):rnd(50,85))}
-   if(m.king&&++m.adds%3===0&&mobs.length<8)addMob(rage<.5?'purple':'slime',m.x+31,m.y-6)}}}
+   if(m.king&&++m.adds%3===0&&foes()<3)addMob(rage<.5?'purple':'slime',m.x+31,m.y-6)}}}
  if(touchTile(m,LAVA)&&m.k!=='red'&&m.k!=='imp'&&!m.king)hitMob(m,12,0);
  if(alive&&over(m,P)){if(KIND[m.k]?.cold&&P.inv<=0)buffs.cold=KIND[m.k].cold;hurt(m.d,m.x+m.w/2)}
  if(!m.king&&(Math.abs(dx)>VW*.5+340||Math.abs(dy)>VH*.5+300))m.dead=true}
@@ -453,7 +460,7 @@ function update(dt){frame++;
  for(const s of shots){s.t+=dt;s.vy+=330*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;for(const m of mobs)if(!m.dead&&s.x>m.x-3&&s.x<m.x+m.w+3&&s.y>m.y-3&&s.y<m.y+m.h+3){m.hurtT=0;hitMob(m,I.bow.dmg,Math.sign(s.vx));s.t=9;break}if(solid(Math.floor(s.x/T),Math.floor(s.y/T))){if(s.t<9&&Math.random()<.5)drop('arrow',1,s.x-s.vx*dt,s.y-s.vy*dt);s.t=9}}shots=shots.filter(s=>s.t<4);
  for(const p of parts){p.a-=dt;p.vy+=420*dt;p.x+=p.vx*dt;p.y+=p.vy*dt}parts=parts.filter(p=>p.a>0);for(const q of texts){q.a-=dt*1.1;q.y-=dt*22}texts=texts.filter(q=>q.a>0);
  specials(dt);
- if((spawnT-=dt)<0){spawnT=(boss?9:night()>.5||P.y/T>L1?2.6:4.2)/DIFF[diff].h;if(state==='play')spawn()}
+ if((spawnT-=dt)<0){spawnT={day:12,night:7,cave:8,deep:6}[where()]/DIFF[diff].h;if(state==='play')spawn()}
  soundStep();shake*=Math.pow(.02,dt);const k=1-Math.pow(.0008,dt);cam.x+=(P.x+4-cam.x)*k;cam.y+=(P.y+2-cam.y)*k;cam.x=clamp(cam.x,VW/2+T,W*T-VW/2-T);cam.y=clamp(cam.y,-200,H*T-VH/2);
  if(frame%20===0&&open){const o=JSON.stringify(near);stations();if(JSON.stringify(near)!==o)drawBag()}
  if(performance.now()-lastSave>12000)save()}
