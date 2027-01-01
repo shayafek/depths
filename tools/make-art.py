@@ -137,12 +137,32 @@ def chest(gold, op):
     R(7, 9 if op else 7, 8, 11, c=t); R(7, 11, 8, 11, c=t2)
     return outline(im)
 S['chest'] = chest(0, 0); S['chestopen'] = chest(0, 1); S['treasure'] = chest(1, 0); S['treasureopen'] = chest(1, 1)
-im = new(16, 32); D = ImageDraw.Draw(im); D.rectangle((4, 0, 11, 31), fill=rgb('#8a5a34'), outline=rgb('#3f2614'))
-for y in (2, 9, 17, 24): D.rectangle((6, y, 9, y+5), fill=rgb('#6b4326')); D.line((6, y+5, 9, y+5), fill=rgb('#b57d48'))
-D.rectangle((9, 15, 10, 16), fill=rgb('#ffd23e')); S['door2'] = im.crop((0, 0, 16, 16)); S['door'] = im.crop((0, 16, 16, 32))
-im = new(16, 32); D = ImageDraw.Draw(im); D.rectangle((0, 0, 15, 31), fill=rgb('#6b4326'), outline=rgb('#3f2614'))
-for y in (2, 17): D.rectangle((3, y, 12, y+11), fill=rgb('#54341c'), outline=rgb('#8a5a34'))
-D.rectangle((12, 15, 13, 16), fill=rgb('#ffd23e')); S['open2'] = im.crop((0, 0, 16, 16)); S['open'] = im.crop((0, 16, 16, 32))
+# the door is two blocks high and fills its whole place: a frame of posts, and a panel that swings back on the left post
+def door_panel():
+    im = new(12, 30); D = ImageDraw.Draw(im); D.rectangle((0, 0, 11, 29), fill=rgb('#a8682f'))
+    for x in (0, 4, 8): D.line((x, 0, x, 29), fill=rgb('#c98748')); D.line((x+3, 0, x+3, 29), fill=rgb('#7a4620'))
+    R = random.Random(8)
+    for _ in range(16): x, y = R.choice((1, 2, 5, 6, 9, 10)), R.randrange(1, 27); D.line((x, y, x, y+R.randint(1, 3)), fill=rgb('#95592a'))
+    for y in (3, 24): D.rectangle((0, y, 11, y+2), fill=rgb('#8a5226')); D.line((0, y, 11, y), fill=rgb('#b87838')); D.line((0, y+3, 11, y+3), fill=rgb('#5b3315'))
+    # a window with four panes
+    D.rectangle((2, 8, 9, 14), fill=rgb('#4a2a12')); D.rectangle((3, 9, 8, 13), fill=rgb('#8fd0f0')); D.line((3, 9, 5, 9), fill=rgb('#e4f7ff')); D.line((3, 10, 4, 10), fill=rgb('#e4f7ff')); D.line((3, 11, 8, 11), fill=rgb('#4a2a12'))
+    for y in (4, 25): D.rectangle((0, y, 3, y), fill=rgb('#4b5163')); im.putpixel((1, y), rgb('#aab3c2'))
+    D.rectangle((9, 17, 10, 19), fill=rgb('#5b3a0c')); D.rectangle((9, 17, 10, 18), fill=rgb('#ffd23e')); im.putpixel((9, 17), rgb('#fff3a0'))
+    return im
+def door(step):
+    """step 0 is closed and step 4 is open. In between the panel gets narrower, darker and a little shorter at its free side"""
+    w, shade, slope = ((12, 1, 0), (10, .93, 1), (7, .84, 2), (5, .76, 3), (3, .7, 3))[step]; im = new(16, 32); D = ImageDraw.Draw(im); p = door_panel()
+    for x in range(w):
+        cut = round(slope*(x+1)/w); col = p.crop((int(x*12/w), 0, int(x*12/w)+1, 30)).resize((1, 30-2*cut), 0).point(lambda v: v)
+        for y in range(col.height): c = col.getpixel((0, y)); im.putpixel((2+x, 2+cut+y), tuple(int(v*shade) for v in c[:3])+(255,))
+    if step:
+        cut = slope; D.line((2+w, 2+cut, 2+w, 31-cut), fill=rgb('#d39a5c')); D.line((3+w, 3+cut, 3+w, 30-cut), fill=OUT); im.putpixel((3+w if step < 4 else 2+w, 20), rgb('#ffd23e'))
+    for x, a, b in ((0, '#7a4a24', '#a3682f'), (14, '#a3682f', '#5f3818')): D.line((x, 0, x, 31), fill=rgb(a)); D.line((x+1, 0, x+1, 31), fill=rgb(b))
+    D.rectangle((0, 0, 15, 1), fill=rgb('#a3682f')); D.line((0, 0, 15, 0), fill=rgb('#c98748'))
+    return im
+for i in range(5):
+    im = door(i); n = {0: 'door', 4: 'open'}.get(i, f'swing{i}'); S[n+('2' if i in (0, 4) else 'b')] = im.crop((0, 0, 16, 16)); S[n] = im.crop((0, 16, 16, 32))
+im = new(); im.alpha_composite(door_panel().resize((8, 15), 0), (4, 0)); D = ImageDraw.Draw(im); D.rectangle((6, 4, 9, 6), fill=rgb('#8fd0f0')); D.rectangle((6, 4, 7, 4), fill=rgb('#e4f7ff')); D.rectangle((10, 8, 10, 9), fill=rgb('#ffd23e')); S['i_door'] = outline(im)
 im = new(32, 16); D = ImageDraw.Draw(im)
 D.rectangle((1, 4, 2, 15), fill=rgb('#6b4326')); D.rectangle((29, 7, 30, 15), fill=rgb('#6b4326')); D.rectangle((3, 12, 28, 13), fill=rgb('#8a5a34'))
 D.rectangle((3, 8, 28, 11), fill=rgb('#c93a48')); D.line((3, 8, 28, 8), fill=rgb('#ee6470')); D.rectangle((3, 7, 10, 10), fill=rgb('#eef3fb')); D.line((3, 10, 10, 10), fill=rgb('#b9c6dc')); D.line((11, 8, 11, 11), fill=rgb('#eef3fb'))

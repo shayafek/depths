@@ -1,5 +1,10 @@
 # Changelog
 
+## Next (not released)
+- The crafting list starts with what you can make now, then what you have the materials for, then the rest.
+- New door that fills its place, and it swings when it opens and closes.
+- Cows, deer and rabbits have less health, so they can be hunted by hand.
+
 ## 1.2.0
 - Far fewer monsters on every difficulty, above all by day. Days are safe until the tutorial is done, and monsters left from the night go away in the morning.
 - Green slimes leave you alone unless you hit them. They come rarely by day and not at all at night.
