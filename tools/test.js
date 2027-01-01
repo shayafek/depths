@@ -38,7 +38,8 @@ const out=await p.evaluate(async()=>{const res=[],ok=(n,v,x='')=>res.push((v?'ok
  P.inv=0;buffs.speed=3;step(3.2);ok('potions run out',!buffs.speed);use('swift',c,r-4);ok('potion gives speed',buffs.speed>80);
  // how many monsters
  {const keep=made,go=(d,t)=>{diff=d;time=t;mobs=[];boss=null;P.x=(W>>1)*T;P.y=surf[W>>1]*T-22;for(let i=0;i<80;i++)spawn();return foes()};made={};ok('days are safe during the tutorial',go('hard',.12)===0);ok('nights are not',go('normal',.7)>0);made={};for(const[k]of TUT)made[k]=1;
- ok('few monsters by day',go('easy',.12)<=1&&go('normal',.12)<=1&&go('hard',.12)<=2);ok('few monsters by night',go('normal',.7)<=3&&go('hard',.7)<=4);
+ ok('few monsters by day',go('easy',.12)<=1&&go('normal',.12)<=1&&go('hard',.12)<=1);ok('few monsters by night',go('normal',.7)<=2&&go('hard',.7)<=3);
+ {mobs=[];time=.7;let g=0;for(let k=0;k<60;k++){go('normal',.7);g+=mobs.filter(m=>m.k==='slime').length}ok('no green slimes at night',g===0);go('normal',.12);mobs=[];P.hp=100;P.inv=0;addMob('slime',P.x,P.y+6);const m=mobs[0];spawnT=99;update(1/60);ok('a green slime leaves you alone',P.hp===100);hitMob(m,1,1);m.x=P.x;m.y=P.y+6;update(1/60);ok('until you hit it',P.hp<100);P.hp=100;P.inv=0}
  mobs=[];time=.7;for(let i=0;i<6;i++){addMob('slime',P.x+40+i*9,P.y);if(i<3)mobs[i].calm=1}ok('animals do not count',foes()===3);time=.12;diff='normal';thinOut();ok('the sun drives off leftover monsters, not animals',foes()-mobs.filter(m=>m.dead).length===1&&!mobs.some(m=>m.calm&&m.dead));mobs=[];diff='normal';
  for(const q of['snow','sand'])for(const n of[.12,.7]){time=n;mobs=[];P.x=(q===zone.l?zone.a>>1:(zone.b+W)>>1)*T;P.y=surf[Math.floor(P.x/T)]*T-22;for(let i=0;i<60&&!mobs.length;i++)spawn();ok('monsters come in '+q,mobs.length>0);step(.5);render()}
  made=keep}

@@ -2,7 +2,8 @@
 
 ## Next (not released)
 - Far fewer monsters on every difficulty, above all by day. Days are safe until the tutorial is done, and monsters left from the night go away in the morning.
-- The Jelly King brings fewer helpers. Slimes drop a little more gel.
+- Green slimes leave you alone unless you hit them. They come rarely by day and not at all at night.
+- The Jelly King brings fewer helpers. Slimes drop more gel.
 - Cows, deer and rabbits live on the land. Hunt them for meat and leather, and cook the meat at a campfire.
 - Cats and dogs: give a cat fish or a dog meat and it becomes your friend, follows you and is saved with the world. Dogs fight monsters, cats help you heal.
 - Lakes with fish, and swimming. Craft a fishing rod and catch fish, and sometimes treasure.

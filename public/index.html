@@ -369,21 +369,21 @@ const KIND={slime:{hp:22,d:9,w:18,h:12,a:'sl0'},purple:{hp:45,d:16,w:18,h:12,a:'
 const night=()=>{const t=time;return clamp(t<.5?0:t<.6?(t-.5)*10:t<.9?1:(1-t)*10,0,1)};
 function addMob(k,x,y){const q=KIND[k],hp=Math.round(q.hp*DIFF[diff].h);mobs.push({k,x,y,w:q.w,h:q.h,vx:0,vy:0,hp,max:hp,d:q.d,t:rnd(0,1),face:1,flash:0,ground:false,walk:0,step:0})}
 // how many monsters may be near the player. Animals (calm) do not count
-const LIMIT={day:1,night:3,cave:3,deep:4},foes=()=>mobs.filter(m=>!m.calm&&!m.king).length;
+const LIMIT={day:1,night:2,cave:2,deep:3},foes=()=>mobs.filter(m=>!m.calm&&!m.king).length;
 const isUnder=()=>P.y/T>surf[clamp(Math.floor(P.x/T),0,W-1)]+8,where=()=>P.y/T>L1?'deep':isUnder()?'cave':night()>.5?'night':'day';
 // days are safe until the tutorial is done
-const limit=()=>where()==='day'&&TUT.some(([k])=>!made[k])?0:LIMIT[where()]+DIFF[diff].more;
+const limit=()=>where()==='day'&&TUT.some(([k])=>!made[k])?0:LIMIT[where()]+(where()==='day'?0:DIFF[diff].more);
 // too many: those out of sight leave, the furthest first. By day the sun drives off the ones in sight too
 function thinOut(){const sun=where()==='day';let n=foes()-limit();if(n<=0)return;for(const m of mobs.filter(m=>!m.calm&&!m.king).sort((a,b)=>Math.abs(b.x-P.x)-Math.abs(a.x-P.x))){if(n<=0)break;const away=Math.abs(m.x-P.x)>VW/2+20;if(!away&&!sun)break;if(!away)puff(m.x+m.w/2,m.y+m.h/2,['#fff3b0','#ffd23e','#9a9eae'],12);m.dead=true;n--}}
 function spawn(){if(boss)return;thinOut();if(foes()>=limit())return;const pc=Math.floor(P.x/T),pr=Math.floor(P.y/T),vw=Math.ceil(VW/T/2)+2,under=isUnder();
  for(let i=0;i<14;i++){const c=clamp(pc+(Math.random()<.5?-1:1)*ri(under?9:vw,vw+9),2,W-3);let r=under?pr+ri(-9,9):surf[c]-1;if(r<3||r>H-5||solid(c,r)||at(c,r)===LAVA)continue;
-  if(!under){const n=night();if(solid(c,r-1))continue;const k2=surfaceMob(c,n);if(k2!==null){if(k2)addMob(k2,c*T,(r+1)*T-KIND[k2].h-1);return}if(n>.6)addMob(Math.random()<.65?'zombie':Math.random()<.5?'purple':'slime',c*T,(r-1)*T);else if(Math.random()<.4)addMob('slime',c*T,(r-.2)*T);return}
+  if(!under){const n=night();if(solid(c,r-1))continue;const k2=surfaceMob(c,n);if(k2!==null){if(k2)addMob(k2,c*T,(r+1)*T-KIND[k2].h-1);return}if(n>.6)addMob(Math.random()<.75?'zombie':'purple',c*T,(r-1)*T);else if(Math.random()<.4)addMob('slime',c*T,(r-.2)*T);return}
   if(light[r*W+c]>.35||solid(c,r-1))continue;const q=Math.random();let k=r<L1?(q<.4?'bat':q<.75?'purple':'zombie'):r<L2?(q<.3?'bat':q<.55?'purple':'skeleton'):(q<.55?'red':'skeleton');k=caveMob(k,c,r);if(k!=='bat'&&k!=='imp'){while(r<H-4&&!solid(c,r+1))r++;if(at(c,r)===LAVA)continue}addMob(k,c*T,(r+1)*T-KIND[k].h-1);return}}
-function hitMob(m,d,dir){if(m.hurtT>0)return;m.hurtT=.18;d=Math.round(d*rnd(.88,1.14));m.hp-=d;m.flash=.12;say(d,m.x+m.w/2,m.y-3,'#ffe98a');play(hitSound(m),.8);if(!m.king){m.vx=dir*150;m.vy=-110}else m.vx+=dir*12;if(m.hp<=0)kill(m)}
+function hitMob(m,d,dir){if(m.hurtT>0)return;m.hurtT=.18;m.mad=1;d=Math.round(d*rnd(.88,1.14));m.hp-=d;m.flash=.12;say(d,m.x+m.w/2,m.y-3,'#ffe98a');play(hitSound(m),.8);if(!m.king){m.vx=dir*150;m.vy=-110}else m.vx+=dir*12;if(m.hp<=0)kill(m)}
 function kill(m){m.dead=true;const x=m.x+m.w/2,y=m.y+m.h/2;puff(x,y,m.king?['#59a6ff','#ffd23e']:{slime:['#5fd06a'],purple:['#b06ff0'],red:['#ff6a3d'],bat:['#6a5592'],zombie:['#6fae5a','#5a5470'],skeleton:['#e8e6da']}[m.k]||KIND[m.k].c,m.king?60:14,m.king?160:80);
  if(m.king){boss=null;crowned=true;achieve('king');play('win');toast('You beat the Jelly King!','gold');for(let i=0;i<6;i++)drop('goldbar',2,x+i*6-18,y);drop('diamond',8,x,y);drop('potion',3,x,y);save();return}
  for(const[k,p,a,b]of KIND[m.k].loot||[])if(Math.random()<p)drop(k,ri(a,b),x,y);
- if(/slime|purple|red/.test(m.k))drop('gel',m.k==='red'?4:ri(2,3),x,y);if(m.k==='zombie'&&Math.random()<.35)drop('apple',1,x,y);if(m.k==='skeleton')drop(Math.random()<.5?'arrow':'coal',ri(2,4),x,y)}
+ if(/slime|purple|red/.test(m.k))drop('gel',m.k==='red'?4:ri(3,4),x,y);if(m.k==='zombie'&&Math.random()<.35)drop('apple',1,x,y);if(m.k==='skeleton')drop(Math.random()<.5?'arrow':'coal',ri(2,4),x,y)}
 const KING={hp:1000,d:22};
 // the king breaks what was built above the ground, and digs toward a player who hides close under it
 function smash(c,r){const t=at(c,r),b=B[t];if(!b.solid||t===BEDROCK||r<0)return;pop(c,r);puff(c*T+8,r*T+8,COL[t]||['#aaa','#777'],6);for(const[a,q]of[[0,-1],[1,0],[-1,0],[0,1]]){const u=at(c+a,r+q);if((u===TORCH||u===LANTERN)&&!support(c+a,r+q)){set(c+a,r+q,AIR);drop(B[u].drop,1,(c+a)*T+8,(r+q)*T+8)}}}
@@ -392,16 +392,18 @@ function kingSmash(m,landed){for(let c=Math.floor((m.x-10)/T);c<=Math.floor((m.x
 // is there a free line between the player and the nearest point of a monster?
 function seen(m){const x=P.x+4.5,y=P.y+8,X=clamp(x,m.x,m.x+m.w),Y=clamp(y,m.y,m.y+m.h),n=Math.ceil(Math.hypot(X-x,Y-y)/3);for(let i=1;i<n;i++)if(solid(Math.floor((x+(X-x)*i/n)/T),Math.floor((y+(Y-y)*i/n)/T)))return false;return true}
 function summonKing(){if(boss)return toast('He is already here!');if(P.y/T>surf[clamp(Math.floor(P.x/T),0,W-1)]+4)return toast('You need to be on the surface','bad');spend('summon');const hp=Math.round(KING.hp*DIFF[diff].h);boss={king:1,x:P.x+140,y:P.y-230,w:62,h:42,vx:0,vy:0,hp,max:hp,d:KING.d,t:0,face:1,flash:0,ground:false,adds:0};mobs.push(boss);play('roar');toast('The Jelly King is coming!!!','bad');shake=10;drawBar()}
+// a green slime minds its own business until somebody hits it
+const shy=m=>m.k==='slime'&&!m.mad;
 function mobStep(m,dt){if(m.slow>0){m.slow-=dt;dt*=.45}m.t+=dt;m.flash-=dt;m.hurtT=(m.hurtT||0)-dt;const dx=P.x+4-(m.x+m.w/2),dy=P.y+10-(m.y+m.h/2),dir=dx>0?1:-1,alive=state==='play';
  if(m.k==='bat'){m.vx+=dir*170*dt;m.vy+=(dy>0?1:-1)*150*dt+Math.sin(m.t*9)*3;m.vx=clamp(m.vx,-88,88);m.vy=clamp(m.vy,-70,70);const a=m.vx,b=m.vy;move(m,dt);if(m.hitX)m.vx=-a*.7;if(!m.vy)m.vy=-b*.7}
  else if(m.k==='imp')impStep(m,dt,dx,dy,dir);
  else if(KIND[m.k]?.walk){const sp=KIND[m.k].walk;if(m.hurtT<=0)m.vx+=(dir*sp-m.vx)*Math.min(1,dt*8);m.face=dir;m.walk+=Math.abs(m.vx)*dt;m.vy=Math.min(m.vy+800*dt,330);move(m,dt,true);if(m.hitX&&m.ground)m.vy=-265;if(m.k==='zombie'&&night()<.05&&m.y/T<surf[clamp(Math.floor(m.x/T),0,W-1)]+2)hitMob(m,4,0)}
  else{const g=m.ground;m.vy=Math.min(m.vy+(m.king?620:700)*dt,m.king?420:330);move(m,dt);
   if(m.king&&m.ground&&!g){shake=7;play('break',1);puff(m.x+31,m.y+42,['#59a6ff','#8a5a3a'],14);kingSmash(m,true)}else if(m.king&&m.hitX)kingSmash(m)
-  if(m.ground){m.vx*=.8;const rage=m.king?m.hp/m.max:1;if(m.t>(m.king?.45+rage*.7:1.1)){m.t=m.king?0:rnd(-.3,.4);if(m.king&&Math.abs(dx)>420){m.x=P.x-31;m.y=P.y-220;m.vx=0}else{m.vy=-(m.king?rnd(270,380):rnd(190,270));m.vx=dir*(m.king?rnd(90,170):rnd(50,85))}
-   if(m.king&&++m.adds%3===0&&foes()<3)addMob(rage<.5?'purple':'slime',m.x+31,m.y-6)}}}
+  if(m.ground){m.vx*=.8;const rage=m.king?m.hp/m.max:1;if(m.t>(m.king?.45+rage*.7:1.1)){m.t=m.king?0:rnd(-.3,.4);if(m.king&&Math.abs(dx)>420){m.x=P.x-31;m.y=P.y-220;m.vx=0}else{m.vy=-(m.king?rnd(270,380):rnd(190,270));m.vx=(shy(m)?(Math.random()<.5?-.6:.6):dir)*(m.king?rnd(90,170):rnd(50,85))}
+   if(m.king&&++m.adds%3===0&&foes()<2){addMob(rage<.5?'purple':'slime',m.x+31,m.y-6);mobs[mobs.length-1].mad=1}}}}
  if(touchTile(m,LAVA)&&m.k!=='red'&&m.k!=='imp'&&!m.king)hitMob(m,12,0);
- if(alive&&over(m,P)){if(KIND[m.k]?.cold&&P.inv<=0)buffs.cold=KIND[m.k].cold;hurt(m.d,m.x+m.w/2)}
+ if(alive&&!shy(m)&&over(m,P)){if(KIND[m.k]?.cold&&P.inv<=0)buffs.cold=KIND[m.k].cold;hurt(m.d,m.x+m.w/2)}
  if(!m.king&&(Math.abs(dx)>VW*.5+340||Math.abs(dy)>VH*.5+300))m.dead=true}
 // ======================= the player =======================
 const tierSpeed=()=>{const s=inv[sel],i=s&&I[s.k];return i&&i.pick?[i.pick,i.speed]:[0,1]};
@@ -460,7 +462,7 @@ function update(dt){frame++;
  for(const s of shots){s.t+=dt;s.vy+=330*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;for(const m of mobs)if(!m.dead&&s.x>m.x-3&&s.x<m.x+m.w+3&&s.y>m.y-3&&s.y<m.y+m.h+3){m.hurtT=0;hitMob(m,I.bow.dmg,Math.sign(s.vx));s.t=9;break}if(solid(Math.floor(s.x/T),Math.floor(s.y/T))){if(s.t<9&&Math.random()<.5)drop('arrow',1,s.x-s.vx*dt,s.y-s.vy*dt);s.t=9}}shots=shots.filter(s=>s.t<4);
  for(const p of parts){p.a-=dt;p.vy+=420*dt;p.x+=p.vx*dt;p.y+=p.vy*dt}parts=parts.filter(p=>p.a>0);for(const q of texts){q.a-=dt*1.1;q.y-=dt*22}texts=texts.filter(q=>q.a>0);
  specials(dt);lifeStep(dt);
- if((spawnT-=dt)<0){spawnT={day:12,night:7,cave:8,deep:6}[where()]/DIFF[diff].h;if(state==='play')spawn()}
+ if((spawnT-=dt)<0){spawnT={day:45,night:12,cave:12,deep:9}[where()]/DIFF[diff].h;if(state==='play')spawn()}
  soundStep();shake*=Math.pow(.02,dt);const k=1-Math.pow(.0008,dt);cam.x+=(P.x+4-cam.x)*k;cam.y+=(P.y+2-cam.y)*k;cam.x=clamp(cam.x,VW/2+T,W*T-VW/2-T);cam.y=clamp(cam.y,-200,H*T-VH/2);
  if(frame%20===0&&open){const o=JSON.stringify(near);stations();if(JSON.stringify(near)!==o)drawBag()}
  if(performance.now()-lastSave>12000)save()}
@@ -775,7 +777,7 @@ function pat(a){a.sit=a.sit?0:1;love(a);say(a.sit?'Stay':'Follow',a.x+a.w/2,a.y-
 function clickPet(x,y,it){if(it&&(it.place||it.sword||it.pick||it.bow||it.use))return false;const a=animals.find(a=>ZOO[a.k].pet&&x>a.x-4&&x<a.x+a.w+4&&y>a.y-7&&y<a.y+a.h+4&&Math.hypot(a.x-P.x,a.y-P.y)<64);if(!a)return false;if(a.pet){pat(a);return true}return it&&it.heal&&!ZOO[a.k].likes.includes(inv[sel].k)?false:(feed(a),true)}
 function landAnimal(a,dt){const q=ZOO[a.k],dx=P.x+4-a.x-a.w/2,dy=P.y+10-a.y-a.h/2,far=Math.hypot(dx,dy),wet=inWater(a);let want=0,pace=q.walk,foe=null;
  if(a.pet){if(!a.sit){
-   if(a.k==='dog'){foe=mobs.find(m=>!m.dead&&!m.king&&!m.calm&&Math.abs(m.x-a.x)<85&&Math.abs(m.y-a.y)<40);if(foe&&far<170){want=Math.sign(foe.x+foe.w/2-a.x-a.w/2);pace=q.run;a.bite=(a.bite||0)-dt;if(a.bite<=0&&over({x:a.x-5,y:a.y-8,w:a.w+10,h:a.h+12},foe)){a.bite=.8;foe.hurtT=0;hitMob(foe,9,want||1);play('bark',.5)}}else foe=null}
+   if(a.k==='dog'){foe=mobs.find(m=>!m.dead&&!m.king&&!m.calm&&!shy(m)&&Math.abs(m.x-a.x)<85&&Math.abs(m.y-a.y)<40);if(foe&&far<170){want=Math.sign(foe.x+foe.w/2-a.x-a.w/2);pace=q.run;a.bite=(a.bite||0)-dt;if(a.bite<=0&&over({x:a.x-5,y:a.y-8,w:a.w+10,h:a.h+12},foe)){a.bite=.8;foe.hurtT=0;hitMob(foe,9,want||1);play('bark',.5)}}else foe=null}
    if(!foe&&far>34){want=Math.sign(dx);pace=far>90?q.run:q.walk*2.2}
    // a friend that is left behind catches up
    if(far>330&&P.ground&&state==='play'){a.x=P.x;a.y=P.y+P.h-a.h-.1;a.vx=a.vy=0}}
