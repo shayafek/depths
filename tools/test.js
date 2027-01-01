@@ -2,7 +2,7 @@
 const path=require('path');let pw;try{pw=require('playwright')}catch(e){pw=require('/opt/node22/lib/node_modules/playwright')}
 (async()=>{const b=await pw.chromium.launch(),p=await b.newPage({viewport:{width:1100,height:620}}),errors=[];
 p.on('pageerror',e=>errors.push(e.message+' '+(e.stack||'').split('\n').slice(1,3).join(' ').replace(/file:[^ )]*html/g,'')));
-await p.goto('file://'+path.resolve(__dirname,'../public/index.html'));await p.waitForFunction(()=>document.querySelector('#load').hidden);
+await p.goto('file://'+path.resolve(__dirname,'../public/index.html'));await p.waitForFunction(()=>document.querySelector('#load').hidden,null,{timeout:10000});
 const out=await p.evaluate(async()=>{const res=[],ok=(n,v,x='')=>res.push((v?'ok   ':'FAIL ')+n+(v?'':' '+x)),step=s=>{for(let i=0;i<s*60;i++)update(1/60)};
  const room=()=>{const c=W>>1,r=50;for(let x=-16;x<=16;x++)for(let y=-12;y<=3;y++){set(c+x,r+y,y>0||x===-16||x===16||y===-12?STONE:AIR);wall[(r+y)*W+c+x]=1}P.x=c*T+3;P.y=(r+1)*T-P.h-.1;P.vx=P.vy=0;P.fallY=P.y;P.hp=100;P.inv=0;P.cool=0;mobs=[];drops=[];spawnT=1e9;M.l=false;for(const k in K)K[k]=false;return[c,r]};
  const aim=(c,r)=>{const d=S;M.x=(c*T+8-cam.x)*d+cv.width/2;M.y=(r*T+8-cam.y)*d+cv.height/2},settle=()=>{for(let i=0;i<40;i++){cam.x=P.x+4;cam.y=P.y+2}};
