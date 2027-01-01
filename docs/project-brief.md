@@ -69,6 +69,9 @@ Automatic tests covered chopping, crafting, digging, the boss, saving and dying.
 - `addFolk` puts everybody in the world. Worlds from before the people get them once, where nobody dug or built. A camp is drawn as pictures, not blocks. Its top row of ground can not be dug (`kept`), and no monsters appear near it.
 - `talk(k)` opens the talk window for any person. `ui` is `talk`, `book` or null, and while it is set the player stands still. J opens the quest book.
 - Quests from people start after the tutorial. Their prizes do not count as done in the main quests.
+- More kinds of work: `deliver` (take something to other people, who wait with its picture over their head), `visit` (see some places) and `riddles` (answers are buttons or the keys 1 to 3).
+- People in houses are not in `folk`. Use `folkAt(k)` for any person and `people()` for everybody in this world: outdoors somebody in a house stands at the door, inside the same house it is the person in the room. A person whose house is missing is left out. Wrap a question about the outdoor world in `outside(...)`, because in a room `tile`, `W` and the animals are those of the room.
+- `chatTo` decides between the large window (work, parcels) and the small talk above the head.
 - The pictures are in `tools/folk_art.py`, which `tools/make-art.py` runs.
 
 ## Houses
@@ -79,5 +82,5 @@ Automatic tests covered chopping, crafting, digging, the boss, saving and dying.
 - Order matters: your own house first, then the camps (`addFolk`), then the other houses, which keep off the camps (`offCamp`). `campAt` is the ground of a camp, `kept` also covers houses. A new world that lacks a person, a house or the flippers is made again.
 - Seven kinds: `own`, four in the green hills, `snow` and `sand` in their own areas (`land`). `far` is the least distance from your own house. To add a kind: an entry in `HOUSE`, `SETUP` and `LIVES`, and the pictures `house_`, `room_` and a tone in `TONES`.
 - Older worlds get the kinds they lack once, when they are opened (`hk` in the save says how many kinds were tried), only on ground where nobody dug or built (`plot`). A house without room is left out.
-- `LIVES` says who lives in each house and what they say: two lines of hello, then small talk, and one line for the night. It has the same fields as `FOLK` (n, job, v, hi, idle). They give no quests yet; they are not in `FOLK`, so they have no camp, no page in the quest book and no marks.
+- `LIVES` says who lives in each house and what they say: two lines of hello, then small talk, and one line for the night. It has the same fields as `FOLK` (n, job, v, hi, idle). Their quests are in `WORK`, which is added to `LIVES` and to `FOLK` under the name in small letters, with `house` = the kind of house.
 - `drawWay` is the yellow arrow to your own house. It shows until you go in for the first time (`made.sawhome`). `made.home` is the first step of the tutorial.

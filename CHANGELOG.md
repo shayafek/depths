@@ -9,6 +9,7 @@
 - Houses you can enter: your own house near the start, with furniture to craft and arrange, a bed, a stove and a wardrobe.
 - A yellow arrow shows the way to your house from the first second, and going home is the first step of the tutorial.
 - Six people live in houses of their own and like to talk: Rosa, Bruno the baker, Ada the librarian, Fern in a mushroom, Nils in the snow and Zara in the desert.
+- The people in the houses have three quests each too. You cook, chop, paint and build for them, carry pies and pots to other people, answer riddles and see faraway places. Many prizes are furniture.
 - Seven more pieces of furniture: bread oven, bread rack, reading desk, tool table, painted pots, cauldron and mushroom lamp.
 - Cutting a tall pine leaves no branches in the air.
 - New worlds always have the flippers, and much more often a water cave with a way in from the surface.
