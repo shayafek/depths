@@ -303,8 +303,8 @@ function generate(again=9){freshWorld();houses=[];room=homeIn=pendingIn=null;
  sealWater();addGarden();folk=[];
  // your house gets the best place near the start, then come the camps, then the other houses
  addHouses(undefined,['own']);addFolk(true);addHouses(offCamp);
- // a rare world without room for everybody, or without the flippers, is made once more
- if(again&&(houses.length<KINDS.length||Object.keys(FOLK).some(k=>!FOLK[k].house&&!folkAt(k))||!Object.values(chests).some(d=>d.x==='flippers')))generate(again-1);
+ // a rare world without room for everybody, with Nora far from your house, or without the flippers, is made once more
+ if(again&&(houses.length<KINDS.length||Object.keys(FOLK).some(k=>!FOLK[k].house&&!folkAt(k))||Math.abs(folkAt('nora').a-houses.find(h=>h.kind==='own').c)>50||!Object.values(chests).some(d=>d.x==='flippers')))generate(again-1);
 }
 // ======================= state =======================
 let state='title',diff='normal',inv=Array(36).fill(null),armor=null,held=null,sel=0,made={},time=.12,mobs=[],drops=[],parts=[],shots=[],texts=[],spawnT=0,crack=0,crackAt=-1,shake=0,boss=null,crowned=false,frame=0,lastSave=0,deaths=0,graves=[],owed=0;
@@ -470,6 +470,8 @@ function playerStep(dt){
  const L=!open&&!ui&&(K.KeyA||K.ArrowLeft),R=!open&&!ui&&(K.KeyD||K.ArrowRight),U=!open&&!ui&&(K.KeyW||K.ArrowUp||K.Space),Dn=!open&&!ui&&(K.KeyS||K.ArrowDown),onL=touchTile({x:P.x+2,y:P.y+2,w:P.w-4,h:P.h-3},LADDER),lava=touchTile({x:P.x+1,y:P.y+4,w:P.w-2,h:P.h-6},LAVA);
  const want=(R?1:0)-(L?1:0),sp=lava?34:P.wet?swimPace():92*pace(),foot=under(),jump=U&&!P.wasUp;P.wasUp=U;P.vx+=(want*sp-P.vx)*Math.min(1,dt*(P.ground?foot[1]===ICE?1.7:14:8));if(want&&!M.l)P.face=want;
  if(swim(dt,U,Dn)){}else if(onL&&(U||Dn||P.vy>40)){P.vy=U?-85:Dn?85:0;P.fallY=P.y}else P.vy=Math.min(P.vy+800*dt,lava?40:420);
+ // a small hop from the top of a ladder, enough for ground that is one block higher
+ if(P.onL&&!onL&&U&&want&&P.vy<0&&!P.wet)P.vy=Math.min(P.vy,-200);P.onL=onL;
  P.air=P.ground?.09:P.air-dt;if(U&&!onL&&!P.wet&&(P.air>0||lava)){P.vy=lava?-90:-272;P.air=0;if(!lava)play('jump',.5)}
  else if(jump&&!onL&&!lava&&!P.wet&&!P.ground&&!P.twice&&has('cloudboots')){P.twice=true;P.vy=-262;P.fallY=P.y;play('jump',.6);puff(P.x+4,P.y+P.h,['#fff','#d6efff'],8,40)}
  if(P.ground||onL)P.twice=false;if(P.hook)hookStep(dt,jump);
@@ -1032,7 +1034,7 @@ function houseSpot(x){let best=null;const add=(X,y,label,act,far=20)=>{const d=M
  for(const f of room.f){const X=(RC+f[1]+FURN[f[0]].w/2)*T,y=(f[2]+RF-HIGH)*T;if(FURN[f[0]].cook)add(X,y,'Cook',()=>{toggleBag(true,'c');play('place',.5)},26);if(f[0]==='wardrobe'&&room.kind==='own')add(X,y,'Open wardrobe',()=>{toggleBag(true,(RF-1)*W+RC+f[1]);play('chest')},26)}return best}
 // ---------- the people in the houses. First the lines of `hi`, then small talk round and round. `said` is how far they are
 // Work is talked about in the large window. Somebody who waits for you says so once and then goes on with the small talk
-function chatTo(m){const k=m.k,j=jobs[k];if(!learning()&&!(talkTo&&talkTo.t*45<talkTo.s.length)){const q=jobOf(k);if(parcelFor(k)||q&&(!j.on||jobReady(k)||q.need.riddles||!m.told)){m.told=j.on;return talk(k)}m.told=0}
+function chatTo(m){const k=m.k,j=jobs[k];if(!(talkTo&&talkTo.t*45<talkTo.s.length)){const q=jobOf(k);if(parcelFor(k)||q&&(!j.on||jobReady(k)||q.need.riddles||!m.told)){m.told=j.on;return talk(k)}m.told=0}
  const h=m.home,q=LIVES[h.kind],n=h.said||0,late=night()>.5&&n>=q.hi.length&&!m.late;m.go=0;m.vx=0;m.face=P.x>m.x?1:-1;if(talkTo&&talkTo.t*45<talkTo.s.length){talkTo.t=(talkTo.s.length+1)/45;return}
  if(late)m.late=1;else h.said=n+1;talkTo={m,q,s:late?q.late:n<q.hi.length?q.hi[n]:q.idle[(n-q.hi.length)%q.idle.length],t:0}}
 function houseStep(dt){if(!room)return;const m=room.man;if(talkTo){const a=Math.floor(talkTo.t*45),b=Math.floor((talkTo.t+=dt)*45);if(b>a&&b<talkTo.s.length&&b%3===0)babble(talkTo.q.v);if(talkTo.t>9||Math.abs(P.x-talkTo.m.x)>64)talkTo=null}if(!m)return;const end=RC+HOUSE[room.kind].cols-2;
@@ -1069,10 +1071,10 @@ function drawRoom(c,lights){const q=HOUSE[room.kind],X=(RC-1)*T,Y=(RF-HIGH-1)*T,
   if(o.light&&f[0]!=='tank')lights.push([RC+f[1]+o.w/2-.5,f[2]+RF-HIGH+(f[0]==='fireplace'?7:0),TORCH])}}
 function roomLights(){for(const f of room.f){const o=FURN[f[0]];if(o.light)for(let x=0;x<o.w;x++){const i=(f[2]+RF-HIGH+(f[0]==='fireplace'?7:0))*W+RC+f[1]+x;light[i]=Math.max(light[i],o.light)}}}
 function drawResident(c){const m=room.man;if(!m)return;const k=LIVES[room.kind].k;if(k==='rosa')return person(c,k,m);const f=Math.abs(m.vx)>8?[1,0,2,0][Math.floor(m.walk/7)%4]:0;c.save();c.translate(m.x+4.5,m.y+m.h+.5);if(m.face<0)c.scale(-1,1);spr(c,'p_'+k+f,-10,-27);c.restore()}
-// the way to your own house, until you have been there: at the edge of the screen with the distance, then above the door
-function drawWay(ox,oy){if(made.sawhome||room||open||ui||warp||state!=='play')return;const h=houses.find(h=>h.kind==='own');if(!h)return;const wx=h.c*T-8+HOUSE.own.door,wy=h.r*T-52,x=ox+wx*S,y=oy+wy*S,hop=Math.round(Math.abs(Math.sin(frame*.08))*5)*S,z=2*S;
- const put=(n,X,Y)=>{const a=A[n];spr(ctx,n,Math.round(X-a[2]*z/2),Math.round(Y-a[3]*z/2),a[2]*z,a[3]*z)},far=Math.round(Math.abs(wx-P.x-4.5)/T),text=`Your house${far>3?', '+far+' blocks':''}`;
- if(x>0&&x<cv.width&&y>0&&y<cv.height){if(spot&&spot.act)return;put('waydown',x,y-4*S-hop);return board(x,y-22*S-hop,text)}
+// the way to your own house until you have been there, and then to Nora until you have met her (in creative mode she comes first): at the edge of the screen with the distance, then above the door
+function drawWay(ox,oy){if(room||open||ui||warp||state!=='play')return;const nora=folkAt('nora'),meet=nora&&!jobs.nora.met&&(made.sawhome||cr),h=houses.find(h=>h.kind==='own');if(!meet&&(made.sawhome||!h))return;const wx=meet?nora.x+4.5:h.c*T-8+HOUSE.own.door,wy=meet?nora.y-20:h.r*T-52,x=ox+wx*S,y=oy+wy*S,hop=Math.round(Math.abs(Math.sin(frame*.08))*5)*S,z=2*S;
+ const put=(n,X,Y)=>{const a=A[n];spr(ctx,n,Math.round(X-a[2]*z/2),Math.round(Y-a[3]*z/2),a[2]*z,a[3]*z)},far=Math.round(Math.abs(wx-P.x-4.5)/T),text=`${meet?'Nora has a quest':'Your house'}${far>3?', '+far+' blocks':''}`;
+ if(x>0&&x<cv.width&&y>0&&y<cv.height){if(spot&&spot.act||meet&&folkSpot===nora)return;put('waydown',x,y-4*S-hop);return board(x,y-22*S-hop,text)}
  if(x>30*S&&x<cv.width-30*S){const up=y<=0;put(up?'wayup':'waydown',x,up?64*S-hop:cv.height-70*S+hop);return board(x,up?92*S:cv.height-88*S,text)}
  const left=x<cv.width/2,Y=cv.height*.42;put(left?'wayleft':'way',left?20*S-hop:cv.width-20*S+hop,Y);board(left?66*S:cv.width-66*S,Y+34*S,text)}
 // the piece in the hand, where it would stand. Returns true when it was drawn
@@ -1208,17 +1210,17 @@ const jobOf=k=>{const j=jobs[k],l=FOLK[k].jobs;while(j&&!j.on&&l[j.i]&&!can(l[j.
 function jobRows(k){const q=jobOf(k),j=jobs[k],d=q.need;if(d.bring)return d.bring.map(([i,n])=>[picOf(i),nameOf(i),Math.min(n,j.all?n:own(i)),n]);if(d.deliver)return d.deliver.filter(folkAt).map(t=>[d.pic,FOLK[t].n,j.all||j.did&&j.did[t]?1:0,1]);if(d.visit)return d.visit.map(([i,n])=>[i,n,j.all||j.did&&j.did[n]?1:0,1]);if(d.find)return[['minerhelm',FOLK[d.find].n,jobs[d.find].found||j.all?1:0,1]];
  return[[d.pic,d.say,Math.min(d.n,j.all?d.n:d.count?outside(()=>d.count(folkAt(k))):j.n),d.n]]}
 const jobReady=k=>jobs[k].on&&jobRows(k).every(r=>r[2]>=r[3]);
-const isNew=k=>!learning()&&!jobs[k].on&&!!jobOf(k);
+const isNew=k=>!jobs[k].on&&!!jobOf(k);
 const active=()=>people().filter(f=>jobs[f.k].on).map(f=>f.k);
 function jobEvent(e,m){for(const k of active()){const d=jobOf(k).need;if(e==='beat'?d.beat&&d.beat(m):d.event===e){const was=jobReady(k);jobs[k].n++;if(!was&&jobReady(k)){toast(`Done! Go back to ${FOLK[k].n}`,'good');play('craft',.6)}}}}
 // who has something for this person from somebody else
-const parcelFor=k=>learning()?undefined:active().find(g=>{const q=jobOf(g),d=q.need.deliver;return d&&d.includes(k)&&!jobs[g].all&&!(jobs[g].did&&jobs[g].did[k])});
+const parcelFor=k=>active().find(g=>{const q=jobOf(g),d=q.need.deliver;return d&&d.includes(k)&&!jobs[g].all&&!(jobs[g].did&&jobs[g].did[k])});
 const did=(k,what)=>{const j=jobs[k];j.did={...j.did,[what]:1};toast(jobReady(k)?`Done! Go back to ${FOLK[k].n}`:`${FOLK[what]?FOLK[what].n:what}: done!`,'good');play('craft',.6)};
 function lookAround(){if(room||state!=='play')return;for(const k of active()){const v=jobOf(k).need.visit;if(v)for(const[,n,is]of v)if(!(jobs[k].did&&jobs[k].did[n])&&is()){did(k,n);save()}}}
 // ---------- where they live
 const NATURAL=[GRASS,SNOW,SAND,DIRT];
 // the flattest free ground between two columns, close to the wanted place. fresh = a new world, where trees may go
-function flatGround(lo,hi,want,fresh,ok=()=>true){let best=1e9,a0=-1;for(let a=Math.max(6,lo);a<=Math.min(W-7-CAMP,hi);a++){if(folk.some(f=>f.r<L1&&Math.abs(f.a-a)<CAMP+5)||houses.some(h=>a<h.c+HOUSE[h.kind].w+6&&a+CAMP>h.c-6)||mineAt&&a<mineAt+6&&a+CAMP>mineAt-5||a<(W>>1)+6&&a+CAMP>(W>>1)-5)continue;let q=Math.abs(a+CAMP/2-want)*.2,top=999,low=0;
+function flatGround(lo,hi,want,fresh,ok=()=>true){let best=1e9,a0=-1;for(let a=Math.max(6,lo);a<=Math.min(W-7-CAMP,hi);a++){if(folk.some(f=>f.r<L1&&Math.abs(f.a-a)<CAMP+5)||houses.some(h=>{const g=h.kind==='own'?2:6;return a<h.c+HOUSE[h.kind].w+g&&a+CAMP>h.c-g})||mineAt&&a<mineAt+6&&a+CAMP>mineAt-5||a<(W>>1)+6&&a+CAMP>(W>>1)-5)continue;let q=Math.abs(a+CAMP/2-want)*.2,top=999,low=0;
   for(let c=a-1;c<=a+CAMP&&q<1e8;c++){const s=surf[c];if(!NATURAL.includes(at(c,s))||!ok(c)){q=1e9;break}for(let r=s-1;r>s-5;r--){const t=at(c,r);if(t===TRUNK||t===CACTUS)q+=r===s-1?fresh?1:3:0;else if(t!==AIR&&!isLeaf(t)&&!FLOWERS.has(t)){q=1e9;break}}for(let r=s+1;r<s+5;r++)if(!solid(c,r))q+=fresh?2:6;for(let r=s+1;r<s+9;r++)if(at(c,r)===CHEST){q=1e9;break}top=Math.min(top,s);low=Math.max(low,s);if(c>=a)q+=Math.abs(surf[c]-surf[c-1])}
   q+=(low-top)*4;if(q<best){best=q;a0=a}}return best<1e8?a0:-1}
 // makes the ground under a camp level. most = the lowest row it may have, so that no lake runs out
@@ -1237,9 +1239,10 @@ function timSpot(near){const free=(c,r)=>!solid(c,r)&&!solid(c,r-1)&&solid(c,r+1
 function addFolk(fresh){folk=[];jobs={};follow='';const mid=W>>1,safe=c=>fresh||Math.abs(c-P.x/T)>12&&(!home||Math.abs(c-home[0])>14)&&!Object.keys(chests).some(i=>!chests[i].t&&Math.abs(i%W-c)<12),add=(k,a,r)=>{folk.push({k,a,r});jobs[k]={i:0,on:0,n:0}};
  if(!mineAt)for(let c=mid-60;c<mid+60;c++)if(at(c,surf[c])===LADDER&&at(c,surf[c]+6)===LADDER&&Object.keys(chests).some(i=>chests[i].t==='mine'&&Math.abs(i%W-c)<24))mineAt=c;
  const camp=(k,lo,hi,want,most)=>{const a=flatGround(lo,hi,want,fresh,safe);if(a>=0)add(k,a,level(a,most))},away=mineAt>mid?-1:1;
- // Mila first: her place beside the water is the hardest to find
+ // Nora first, beside your own house, so that the first quest is easy to find. Then Mila: her place beside the water is the hardest to find
+ const own=houses.find(h=>h.kind==='own');if(own)for(const d of[20,32,48])if(!folkAt('nora'))camp('nora',own.c+4-d,own.c+4+d-CAMP,own.c+4);
  {let best=1e9,to=null;for(let c=12;c<W-12;c++){if(at(c,surf[c])!==WATER)continue;for(const s of[-1,1]){if(at(c+s,surf[c+s])===WATER||at(c+s,surf[c+s])===ICE||!solid(c+s,surf[c]))continue;const lo=s>0?c+2:c-CAMP-7,a=flatGround(lo,lo+5,c+s*6,fresh,safe),q=a<0?1e9:Math.abs(c-mid)+(Math.max(...surf.slice(a,a+CAMP))-Math.min(...surf.slice(a,a+CAMP)))*9+(Math.abs(a+4-mid)<22?40:0);if(q<best){best=q;to=[a,surf[c]]}}}if(to)add('mila',to[0],level(...to))}
- if(mineAt)camp('otto',mineAt-34,mineAt+30,mineAt-away*14);if(!folkAt('otto'))camp('otto',20,W-30,mineAt||mid-away*40);camp('nora',mid-90,mid+90,mid+away*19);if(!folkAt('nora'))camp('nora',16,W-26,mid);
+ if(mineAt)camp('otto',mineAt-34,mineAt+30,mineAt-away*14);if(!folkAt('otto'))camp('otto',20,W-30,mineAt||mid-away*40);if(!folkAt('nora'))camp('nora',mid-90,mid+90,mid+away*19);if(!folkAt('nora'))camp('nora',16,W-26,mid);
  if(zone)for(const[k,b]of[['frida','snow'],['sami','sand']])zone.l===b?camp(k,16,zone.a-22,zone.a-34):camp(k,zone.b+14,W-26,zone.b+30);
  const h=pipHall(safe);if(h)add('pip',...h);const o=folkAt('otto'),t=o&&timSpot(o.a);if(t){add('tim',t[0],t[1]);folkAt('tim').lost=1}else if(o){add('tim',o.a,o.r);jobs.tim.found=1}
  sealWater();if(folkAt('nora'))jobs.nora.known=1;else made.meet=1;placeFolk()}
@@ -1270,9 +1273,8 @@ function talk(k){const p=FOLK[k],j=jobs[k]||(jobs[k]={i:0,on:0,n:0});if(boss){sa
  const from=parcelFor(k);if(from){did(from,k);quest();save();return openChat(k,[...lines,...THANKS[FOLK[from].house][k]],'bye')}
  if(k==='tim'&&folkAt('tim')&&folkAt('tim').lost){const o=jobs.otto;lines=['A light! Hello! I am Tim. I am NOT crying. It is the dust.'];if(o&&o.on&&!o.i){lines.push('Grandpa sent you? Is he very angry?','I will take the secret way home. Race you!');end='found'}else lines.push('My grandpa Otto lives up there, beside the mine. Could you tell him where I am?')}
  else if(k==='tim'&&first)lines=['Grandpa says you are a real digger. So am I!'];
- else if(learning())lines.push(k==='nora'?'You look new here. Get yourself some tools first. Look at the note in the corner, it tells you how!':'Come back when you have good tools. Then we can talk about work!');
  else{const q=jobOf(k);if(!q)lines.push(some(p.idle));else if(!j.on){lines.push(...q.ask);end='ask'}else if(jobReady(k))return finish(k);else if(q.need.riddles){lines.push(q.need.riddles[j.n][0]);end='riddle'}else{lines.push(...q.wait);end='wait'}}
- if(k==='nora'&&!learning())achieve('meet');return openChat(k,lines,end)}
+ if(k==='nora')achieve('meet');return openChat(k,lines,end)}
 function openChat(k,lines,end,got){toggleOff();if(rod)rod=null;P.hook=null;M.l=false;chat={k,lines,end,got,i:0,n:0,btn:0};ui='talk';$('#talk').hidden=false;$('#talk').classList.toggle('up',!!room);$('#tname').innerHTML=`${FOLK[k].n} <small>${FOLK[k].job}</small>`;document.body.classList.add('busy');drawChat();return true}
 function finish(k){const j=jobs[k],q=jobOf(k);if(q.need.bring&&!j.all)for(const[i,n]of q.need.bring){let left=n;for(const z of keysOf(i)){const m=Math.min(left,count(z));take(z,m);left-=m}}
  if(q.back)give(q.back,1,true);for(const[i,n]of q.prize){const left=give(i,n,true);if(left)drop(i,left,P.x,P.y)}j.i++;j.on=j.n=j.all=0;delete j.did;j.done=(j.done||0)+1;if(j.i===1)for(const t of FOLK[k].tell||[])if(jobs[t])jobs[t].known=1;
@@ -1293,14 +1295,15 @@ function drawFace(x,k,w=20,h=17){x.clearRect(0,0,w,h);x.imageSmoothingEnabled=fa
 // ---------- where somebody is, in words
 function wayTo(f){if(room&&f===room.man)return'right here';const[X,Y]=hereXY(),x=Math.round((f.x-X)/T),y=Math.round((f.y+f.h-Y-P.h)/T);return[Math.abs(y)>4?Math.abs(y)+(y>0?' down':' up'):'',Math.abs(x)>2?Math.abs(x)+(x>0?' right':' left'):''].filter(Boolean).join(', ')||'right here'}
 // the line under the main quest: the quest that the player follows, or somebody who has work
-function jobLine(){if(!people().length||learning())return'';if(!jobs[follow]||!jobs[follow].on)follow=active()[0]||'';
+function jobLine(){if(!people().length)return'';if(!jobs[follow]||!jobs[follow].on)follow=active()[0]||'';
  if(follow){const k=follow,f=folkAt(k),q=jobOf(k),ready=jobReady(k);if(ready)return`Done! Go back to <b>${FOLK[k].n}</b><br><em>${wayTo(f)}</em>`;const to=q.need.deliver&&q.need.deliver.find(t=>folkAt(t)&&!(jobs[k].did&&jobs[k].did[t])),d=folkAt(q.need.find||to);return`${q.do.includes(FOLK[k].n)?q.do.replace(FOLK[k].n,'<b>$&</b>'):`<b>${FOLK[k].n}</b> ${q.do}`}<br>${q.need.find?'':jobRows(k).map(r=>`${jobRows(k).length>1?r[1]+' ':''}${r[2]}/${r[3]}`).join(', ')}${d||q.here?` <em>${to?FOLK[to].n+': ':''}${wayTo(d||f)}</em>`:''}`}
- const[X,Y]=hereXY(),off=f=>f===(room&&room.man)?0:Math.hypot(X-f.x,Y-f.y),f=people().filter(f=>jobs[f.k].known&&isNew(f.k)).sort((a,b)=>off(a)-off(b))[0];return f?`<b>${FOLK[f.k].n}</b> ${jobs[f.k].met?'has something new for you':'would like to meet you'}<br><em>${wayTo(f)}</em>`:''}
+ // during the tutorial the note shows only a quest that the player took
+ if(learning())return'';const[X,Y]=hereXY(),off=f=>f===(room&&room.man)?0:Math.hypot(X-f.x,Y-f.y),f=people().filter(f=>jobs[f.k].known&&isNew(f.k)).sort((a,b)=>off(a)-off(b))[0];return f?`<b>${FOLK[f.k].n}</b> ${jobs[f.k].met?'has something new for you':'would like to meet you'}<br><em>${wayTo(f)}</em>`:''}
 let lineWas='';
 function jobTick(){const s=jobLine();if(s===lineWas)return;lineWas=s;const e=$('#jobline');if(e){e.innerHTML=s;e.hidden=!s}if(ui==='book')drawBook()}
 // ---------- the quest book (J)
 function toggleBook(){if(ui==='book'){closeUi();return}if(state!=='play'||ui||warp)return;toggleOff();talkTo=null;ui='book';M.l=false;$('#book').hidden=false;document.body.classList.add('busy');drawBook();play('place',.5)}
-function drawBook(){const l=active(),g=goal();$('#jlist').innerHTML=(g&&!learning()?`<div class="jq main"><b>Main quest</b><p>${g[1]}</p></div>`:'')+(l.length?l.map(k=>{const q=jobOf(k);return`<div class="jq${k===follow?' on':''}" data-f="${k}"><b>${FOLK[k].n}${k===follow?' <small>on your note</small>':''}</b><p>${jobReady(k)?`Done! Go back to ${FOLK[k].n}`:q.do}</p><em>${rowsHTML(k)}</em><em><i>Prize</i>${pics(q.prize)}</em></div>`}).join(''):`<p>${learning()?'Finish the tutorial first. Then people will have quests for you.':'You have no quests from people right now. Look for somebody with a yellow mark above their head.'}</p>`)+(l.length>1?'<p>Click a quest to put it on your note.</p>':'');
+function drawBook(){const l=active(),g=goal();$('#jlist').innerHTML=(g&&!learning()?`<div class="jq main"><b>Main quest</b><p>${g[1]}</p></div>`:'')+(l.length?l.map(k=>{const q=jobOf(k);return`<div class="jq${k===follow?' on':''}" data-f="${k}"><b>${FOLK[k].n}${k===follow?' <small>on your note</small>':''}</b><p>${jobReady(k)?`Done! Go back to ${FOLK[k].n}`:q.do}</p><em>${rowsHTML(k)}</em><em><i>Prize</i>${pics(q.prize)}</em></div>`}).join(''):`<p>You have no quests from people right now. Look for a yellow mark above somebody\u2019s head or above a door.</p>`)+(l.length>1?'<p>Click a quest to put it on your note.</p>':'');
  $('#jfolk').innerHTML=people().filter(f=>f.k!=='tim'||!f.lost).sort((a,b)=>!!jobs[b.k].known-!!jobs[a.k].known).map(f=>{const p=FOLK[f.k],j=jobs[f.k],kn=j.known,total=p.jobs.length,hearts=p.jobs.map((_,i)=>`<i class="${i<j.i?'f':''}"></i>`).join('');return`<div class="jp${kn?'':' dim'}"><canvas width="20" height="17" data-p="${f.k}"></canvas><div><b>${kn?p.n:'???'}</b> ${kn?p.job:'Somebody you have not met'}<p>${!kn?'':j.on?(jobReady(f.k)?'Waiting for you':'You are helping '+p.n):isNew(f.k)?'Has a quest for you':total&&j.i>=total?'Your good friend':p.house?'Lives in '+HOUSE[p.house].n:'Lives near '+p.at}${kn?' <em>'+wayTo(f)+'</em>':''}</p></div><span>${kn?hearts:''}</span></div>`}).join('');
  for(const c of document.querySelectorAll('#jfolk canvas')){const x=c.getContext('2d');drawFace(x,c.dataset.p);if(!jobs[c.dataset.p].known){x.globalCompositeOperation='source-atop';x.fillStyle='#5a3a22';x.fillRect(0,0,20,17)}}}
 // ---------- drawing

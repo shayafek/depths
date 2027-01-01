@@ -2,6 +2,8 @@
 
 ## Next (2.0.0, not released)
 - Six people live in the world: Nora, Otto, Mila, Frida, Sami and Pip. Each has a camp and three quests, with prizes such as the grappling hook, the cloud boots and the fire staff.
+- People offer quests from the first minute. Nora lives beside your house, and a yellow arrow leads to her.
+- At the top of a ladder you can climb over an edge that is one block higher.
 - Otto's grandson Tim is lost in the old mine.
 - A talk window, marks above the heads of people who need you, and a quest book (J).
 - The note in the corner shows a quest from a person under the main quest, and where to go.
